@@ -155,7 +155,7 @@ function NonclinicalTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
   const setH = (fn: (x: NonNullable<Ib['human']>) => void) => setIb((x) => { x.human ??= { dose: 0, unit: 'mg', auc: null, cmax: null, basis: '' }; fn(x.human) })
   return (
     <div className="space-y-4">
-      <Panel title="Nonclinical study records" sub={`The studies behind section 4, in the E6(R3) columns. ${ib.ncSource ? `Source: ${ib.ncSource}.` : ''}`}
+      <Panel title="Nonclinical study records" sub={<>The studies behind section 4, in the E6(R3) columns. {ib.ncSource ? `Source: ${ib.ncSource}. ` : ''}The <a className="underline text-lab-fda" href="https://drug-development-simulator.randomthingsonlineatsk.workers.dev" target="_blank" rel="noreferrer">Drug Development Simulator</a> downloads these records from its Ostrevia and tirelovant programmes.</>}
         right={<div className="flex flex-wrap gap-2">
           {bundled && <Btn tone="grey" onClick={() => setIb((x) => { x.nonclinical = structuredClone(bundled.studies); x.ncSource = bundled.source })}>{studies.length ? 'Reload' : 'Load'} the Drug Development Simulator records</Btn>}
           <Btn tone="grey" onClick={() => file.current?.click()}>Import a records file</Btn>

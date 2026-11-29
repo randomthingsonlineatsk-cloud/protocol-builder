@@ -101,8 +101,9 @@ Training only. All protocols, products and sponsors are fictional.
    **The IB as a document (Phase IB-A):** a title page with the edition replaced and data
    cut-off date, an optional confidentiality statement and signature page; the toxicology
    headings (single dose, repeated dose, genotoxicity, carcinogenicity, reproductive, local
-   tolerance, other); nonclinical study records in the E6(R3) columns, loaded from the Drug
-   Development Simulator's records or imported as a `protocol-builder/nonclinical-records` file;
+   tolerance, other); nonclinical study records in the E6(R3) columns, loaded from the bundled copy or
+   imported as a `protocol-builder/nonclinical-records` file downloaded from the Drug Development
+   Simulator (programmes HRP-4417 and TLV-207);
    exposure margins (NOAEL to human equivalent dose by body surface area, FDA 2005, plus AUC and
    Cmax margins) and the maximum recommended starting dose; adverse reaction tables built from a
    study outputs file (`csr-studio/study-outputs`, from the CSR & Narrative Studio or the TLF

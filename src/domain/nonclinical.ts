@@ -1,9 +1,9 @@
 // Nonclinical study records for the Investigator's Brochure: the toxicology, pharmacology and
 // animal PK studies, one record per study with the columns ICH E6(R3) A.3.5(c) asks for (species,
 // number and sex per group, unit dose, interval, route, duration, follow-up, and each finding with
-// its severity, onset, reversibility and dose response). The records are written as the Drug
-// Development Simulator's preclinical stage would hold them; that app has no export yet, so the
-// file format here is the Protocol Builder's own ("protocol-builder/nonclinical-records").
+// its severity, onset, reversibility and dose response). The same records sit in the Drug
+// Development Simulator (programmes HRP-4417 and TLV-207), which downloads them as a
+// "protocol-builder/nonclinical-records" file; a copy is bundled here so the IB works offline.
 //
 // Exposure margins: the NOAEL converted to a human equivalent dose by body surface area (FDA,
 // "Estimating the Maximum Safe Starting Dose in Initial Clinical Trials for Therapeutics in Adult
@@ -95,7 +95,7 @@ const F = (finding: string, atDose: number | null, severity: NcFinding['severity
 const S = (x: Partial<NcStudy> & Pick<NcStudy, 'id' | 'type' | 'title' | 'species'>): NcStudy => ({ strain: '', glp: true, status: 'complete', perGroup: '', doses: [], unit: 'mg/kg/day', interval: 'once daily', route: 'oral (gavage)', duration: '', recovery: '', findings: [], noael: null, noaelAuc: null, noaelCmax: null, loaelAuc: null, result: '', ...x })
 
 /** Lumiravostat (HRP-4417, Ostrevia): the programme behind IB edition 3. */
-export const LUMIRAVOSTAT_NC: NcRecords = { format: 'protocol-builder/nonclinical-records', schema: 1, productId: 'lumiravostat', source: 'Drug Development Simulator, preclinical stage (Halcyon Ridge programme, fictional)', studies: [
+export const LUMIRAVOSTAT_NC: NcRecords = { format: 'protocol-builder/nonclinical-records', schema: 1, productId: 'lumiravostat', source: 'Drug Development Simulator, programme HRP-4417 (Halcyon Ridge, fictional)', studies: [
   S({ id: 'HRP-NC-P01', type: 'primarypharm', title: 'STRK1 inhibition and mouse contact dermatitis models', species: 'mouse', glp: false, doses: [1, 3, 10, 30], route: 'oral', duration: '7 days', result: 'IC50 4 nM; more than 100-fold selectivity; reduced ear swelling and scratching from 3 mg/kg.' }),
   S({ id: 'HRP-NC-S01', type: 'safetypharm', title: 'hERG current, dog cardiovascular telemetry, rat CNS and respiratory', species: 'dog', doses: [2, 6, 15], route: 'oral', duration: 'single dose', result: 'No hERG effect at 30 times the human Cmax at 25 mg; no effect on blood pressure, heart rate, ECG, behaviour or respiration.' }),
   S({ id: 'HRP-NC-K01', type: 'pk', title: 'ADME in rat and dog', species: 'rat', glp: false, doses: [5, 20], duration: 'single and 7 days', result: 'Bioavailability 60% (rat) and 75% (dog); half-life 6 h and 14 h; CYP3A; faecal excretion.' }),
@@ -115,7 +115,7 @@ export const LUMIRAVOSTAT_NC: NcRecords = { format: 'protocol-builder/nonclinica
 ] }
 
 /** Tirelovant (TLV-207): a new molecule from the Drug Development Simulator, before first-in-human. */
-export const TIRELOVANT_NC: NcRecords = { format: 'protocol-builder/nonclinical-records', schema: 1, productId: 'tirelovant', source: 'Drug Development Simulator, preclinical stage (Marlow Fen programme, fictional)', studies: [
+export const TIRELOVANT_NC: NcRecords = { format: 'protocol-builder/nonclinical-records', schema: 1, productId: 'tirelovant', source: 'Drug Development Simulator, programme TLV-207 (Marlow Fen, fictional)', studies: [
   S({ id: 'TLV-NC-P01', type: 'primarypharm', title: 'PFS4 inflammasome inhibition and the rat urate-crystal arthritis model', species: 'rat', glp: false, doses: [3, 10, 30], route: 'oral', duration: 'single dose', result: 'IC50 12 nM for IL-1β release from human monocytes; joint swelling halved at 10 mg/kg.' }),
   S({ id: 'TLV-NC-S01', type: 'safetypharm', title: 'hERG current, dog cardiovascular telemetry, rat Irwin and respiratory studies', species: 'dog', doses: [3, 10, 30], route: 'oral', duration: 'single dose', result: 'hERG IC50 above 30 µM; no cardiovascular, CNS or respiratory effects up to 30 mg/kg in dogs and 150 mg/kg in rats.' }),
   S({ id: 'TLV-NC-K01', type: 'pk', title: 'ADME in rat and dog', species: 'rat', glp: false, doses: [10, 50], duration: 'single dose', result: 'Bioavailability 45% (rat) and 70% (dog); half-life 3 h and 9 h; metabolised by CYP2C9 and glucuronidation; renal and faecal excretion.' }),
