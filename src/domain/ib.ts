@@ -6,6 +6,8 @@
 // checks read the IB against protocol sections 2.2 (risks), 6 (doses) and 9 (safety reporting).
 import type { Project, ProtocolData, Finding } from './types'
 import { PRODUCTS, type LibraryProduct } from './examples'
+import { BUNDLED_NC, type NcStudy, type HumanExposure } from './nonclinical'
+import type { IbFront, AdrTable, LinkedField, IbRef, IbStage } from './ibdoc'
 
 export interface RsiTerm { term: string; soc: string; frequency: string; aka: string[] }
 export interface Ib {
@@ -13,6 +15,15 @@ export interface Ib {
   sections: Record<string, string>
   rsi: RsiTerm[]
   maxHumanDose: { value: number; unit: string; text: string }
+  // Phase IB-A: the document. All optional so saved projects from before still open.
+  front?: IbFront                      // title page and front matter (E6(R3) A.2)
+  stage?: IbStage                      // first-in-human, late phase or authorised
+  nonclinical?: NcStudy[]              // the study records behind section 4
+  ncSource?: string
+  human?: HumanExposure | null         // human exposure at a reference dose, for AUC and Cmax margins
+  adr?: AdrTable[]                     // adverse reaction tables built from study outputs
+  links?: LinkedField[]                // numbers inserted from their source
+  refs?: IbRef[]                       // literature list per section (fictional)
 }
 export interface IbSection { id: string; num: string; title: string; required: boolean; guidance: string }
 export const IB_SECTIONS: IbSection[] = [
@@ -35,8 +46,12 @@ export const blankIb = (productId: string): Ib => ({ productId, edition: 1, date
 export function ibFromLibrary(pr: LibraryProduct, base: Ib = blankIb(pr.id)): Ib {
   const f = pr.ib
   if (!f) return base
+  const nc = BUNDLED_NC[pr.id]
   return { ...base, productId: pr.id, sections: { ...base.sections, physchem: base.sections.physchem || f.physchem, pharm: base.sections.pharm || f.pharm, animalpk: base.sections.animalpk || f.animalPk, tox: base.sections.tox || f.tox, humanpk: base.sections.humanpk || f.humanPk, humansafety: base.sections.humansafety || f.safety, marketing: base.sections.marketing || 'None: the product is not authorised in any country.' },
-    rsi: base.rsi.length ? base.rsi : structuredClone(f.rsi), maxHumanDose: base.maxHumanDose.value ? base.maxHumanDose : { ...f.maxHumanDose } }
+    rsi: base.rsi.length ? base.rsi : structuredClone(f.rsi), maxHumanDose: base.maxHumanDose.value ? base.maxHumanDose : { ...f.maxHumanDose },
+    front: base.front ?? { sponsor: pr.sponsor, productName: pr.name.toLowerCase() === pr.inn.toLowerCase() ? pr.inn : `${pr.inn} (${pr.name})`, code: pr.code, editionReplaced: null, dataCutoff: '', confidentiality: '', signatory: null },
+    stage: base.stage ?? (f.maxHumanDose.value > 0 ? 'late' : 'fih'),
+    ...(nc && !base.nonclinical ? { nonclinical: structuredClone(nc.studies), ncSource: nc.source } : {}) }
 }
 
 const blank = (s?: string) => !s || !s.trim()
@@ -50,12 +65,15 @@ export function citedEdition(d: ProtocolData): number | null {
   return m ? Number(m[1] ?? m[2]) : null
 }
 
+/** Q7.15: with no expected serious adverse reactions, the RSI section says so. */
+export const NONE_EXPECTED = /no (?:serious adverse reactions? (?:is|are) (?:considered )?expected|expected serious adverse reactions?)|none (?:is|are) (?:considered )?expected/i
+
 export const IB_RULES = [
   { id: 'PB-B01', severity: 'high' as const, title: 'The protocol does not cite the IB edition that holds the reference safety information, or cites another edition' },
   { id: 'PB-B02', severity: 'high' as const, title: 'An expected adverse reaction in the reference safety information is not among the risks in section 2.2.1' },
   { id: 'PB-B03', severity: 'high' as const, title: 'The protocol gives a higher dose than any given to humans so far, as the IB states' },
   { id: 'PB-B04', severity: 'medium' as const, title: 'A required IB section is empty' },
-  { id: 'PB-B05', severity: 'medium' as const, title: 'The reference safety information lists no expected adverse reactions' },
+  { id: 'PB-B05', severity: 'medium' as const, title: 'The reference safety information lists no expected adverse reactions and does not say that none are expected' },
 ]
 
 export function ibFindings(p: Project): Finding[] {
@@ -71,20 +89,45 @@ export function ibFindings(p: Project): Finding[] {
   const maxP = Math.max(0, ...d.interventions.filter((i) => i.role === 'Investigational' && i.doseUnit === ib.maxHumanDose.unit).map((i) => i.doseValue))
   if (ib.maxHumanDose.value > 0 && maxP > ib.maxHumanDose.value) add('PB-B03', 'dose', ['6.1', 'IB 5.2'], `The protocol gives up to ${maxP} ${ib.maxHumanDose.unit}; the IB's highest dose in humans is ${ib.maxHumanDose.value} ${ib.maxHumanDose.unit}.`, 'Justify the dose in 6.2 with new data, or lower it.')
   for (const s of IB_SECTIONS.filter((x) => x.required && x.id !== 'rsiIntro')) if (blank(ib.sections[s.id])) add('PB-B04', s.id, [`IB ${s.num}`], `IB section ${s.num} ${s.title} is empty.`, 'Write the section; the guidance beside it lists what it holds.')
-  if (!ib.rsi.length) add('PB-B05', 'rsi', ['IB 7'], 'The reference safety information lists no expected adverse reactions.', 'List the expected serious adverse reactions with their system organ class and frequency.')
+  if (!ib.rsi.length && !NONE_EXPECTED.test(ib.sections.rsiIntro ?? '')) add('PB-B05', 'rsi', ['IB 7'], 'The reference safety information lists no expected adverse reactions.', 'List the expected serious adverse reactions with their system organ class and frequency, or, if there are none yet, say so in section 7 (CTR Q&A 7.15).')
   return out
 }
 
 export { PRODUCTS }
 export const numFromText = numIn
 
-/** VERDANT-1's IB: lumiravostat, edition 3, with the RSI the protocol cites. */
+/**
+ * VERDANT-1's IB: lumiravostat, edition 3 of 15 November 2025, as written. Its RSI still lists upper
+ * respiratory tract infection, a non-serious reaction: the RSI checks (Phase IB-B) flag it, and
+ * edition 4 is the corrected one.
+ */
 export function hrpIb(): Ib {
   const pr = PRODUCTS.find((x) => x.id === 'lumiravostat')!
   const ib = ibFromLibrary(pr, { ...blankIb(pr.id), edition: 3, date: '2025-11-15' })
+  ib.front = { ...ib.front!, editionReplaced: 2, dataCutoff: '2025-09-30', confidentiality: 'Confidential: the information in this brochure is provided to investigators, ethics committees and regulators for the conduct of trials of lumiravostat and may not be disclosed without the sponsor\'s consent (fictional).', signatory: { name: 'Dr Imogen Saltash (fictional)', title: 'Head of Clinical Safety, Halcyon Ridge Pharmaceuticals', date: '2025-11-14' } }
+  ib.human = { dose: 25, unit: 'mg', auc: 1450, cmax: 160, basis: 'HRP-102, steady state' }
   ib.sections.summary = 'Lumiravostat (HRP-4417, Ostrevia) is an oral, reversible inhibitor of the STRK1 kinase (a fictional target) developed for moderate to severe chronic hand eczema. Nonclinical studies showed anti-inflammatory activity in models of contact dermatitis, no genotoxicity, and embryo-fetal toxicity in rats. In 148 healthy participants and 240 patients with chronic hand eczema, it was well tolerated at doses up to 50 mg a day; upper respiratory tract infections and reversible ALT increases were more frequent than with placebo. In HRP-201, 10 and 25 mg once daily improved IGA-CHE success at Week 12.'
   ib.sections.intro = 'Lumiravostat is the nonproprietary name of HRP-4417; Ostrevia is the proposed trade name. It is the first STRK1 inhibitor in clinical development. Chronic hand eczema that does not respond to topical corticosteroids has few oral options; blocking STRK1 interrupts the cytokine signalling that drives the inflammation and itch. The anticipated indication is adults with moderate to severe chronic hand eczema inadequately controlled with topical corticosteroids.'
+  ib.sections.tox = 'The toxicology programme follows ICH M3(R2) for a chronic oral treatment: single-dose and repeated-dose studies in rats and dogs, genotoxicity, and reproductive toxicity in rats and rabbits, all to GLP. The exposure margins below compare the NOAELs with the human exposure at 25 mg once daily.'
+  ib.sections['tox-single'] = 'A single oral dose of up to 1000 mg/kg caused no deaths in rats; activity was decreased on the day of dosing at 1000 mg/kg.'
+  ib.sections['tox-repeat'] = 'In the 26-week rat and 39-week dog studies the only findings were reversible decreases in lymphocytes (and, in rats, lymphoid depletion of the thymus) at the high doses. The NOAELs, 20 mg/kg/day in rats and 6 mg/kg/day in dogs, gave exposures {{LF-1}} and {{LF-2}} times the human exposure at 25 mg.'
+  ib.sections['tox-geno'] = 'Lumiravostat was negative in the bacterial reverse mutation test, the in vitro micronucleus test in human lymphocytes and the rat bone marrow micronucleus test.'
+  ib.sections['tox-carc'] = 'A 2-year rat study and a 6-month study in transgenic mice are ongoing.'
+  ib.sections['tox-repro'] = 'Fertility was unaffected in rats. In rats, post-implantation loss and skeletal variations occurred at 30 mg/kg/day, 8 times the human exposure at 25 mg; the NOAEL for embryo-fetal development was 10 mg/kg/day. There were no embryo-fetal effects in rabbits up to 45 mg/kg/day.'
   ib.sections.guidance = 'Expected adverse reactions are upper respiratory tract infection and increased ALT (section 7). Investigators should monitor liver tests and stop the drug for ALT above 5 × ULN or above 3 × ULN with bilirubin above 2 × ULN. Hepatitis B reactivation is a potential risk of the class: screen for HBsAg and anti-HBc, exclude HBsAg-positive patients and monitor HBV DNA in anti-HBc-positive ones. Because of embryo-fetal toxicity in rats, participants of childbearing potential must use highly effective contraception until 4 weeks after the last dose. Avoid strong CYP3A inhibitors. There is no antidote; manage overdose symptomatically.'
-  ib.sections.rsiIntro = 'The expected adverse reactions below are the reference safety information for assessing the expectedness of suspected serious adverse reactions in trials of lumiravostat. Frequencies are from HRP-201 (lumiravostat 5 to 25 mg, 160 participants).'
+  ib.sections.rsiIntro = 'The expected adverse reactions below are the reference safety information for assessing the expectedness of suspected serious adverse reactions in trials of lumiravostat. Frequencies are from HRP-201 (lumiravostat 5 to 25 mg, {{LF-3}} participants).'
+  ib.adr = [{ id: 'HRP-201-T14.3.1', study: 'HRP-201', output: 'T14.3.1', title: 'Table 14.3.1 of the HRP-201 report', population: 'Safety population', indication: 'chronic hand eczema',
+    groups: [{ name: 'Placebo', N: 60 }, { name: 'Lumiravostat 5 mg', N: 60 }, { name: 'Lumiravostat 10 mg', N: 60 }, { name: 'Lumiravostat 25 mg', N: 60 }],
+    rows: [{ soc: 'Infections and infestations', pt: 'Upper respiratory tract infection', n: [4, 6, 7, 9] }, { soc: 'Investigations', pt: 'Alanine aminotransferase increased', n: [1, 1, 2, 3] }, { soc: 'Nervous system disorders', pt: 'Headache', n: [5, 5, 6, 5] }, { soc: 'Gastrointestinal disorders', pt: 'Nausea', n: [2, 3, 2, 3] }],
+    adr: ['Upper respiratory tract infection', 'Alanine aminotransferase increased'] }]
+  ib.links = [
+    { id: 'LF-1', label: 'Rat NOAEL margin by AUC (HRP-NC-T11)', source: { kind: 'nc', study: 'HRP-NC-T11', field: 'aucMargin' }, value: '12' },
+    { id: 'LF-2', label: 'Dog NOAEL margin by AUC (HRP-NC-T12)', source: { kind: 'nc', study: 'HRP-NC-T12', field: 'aucMargin' }, value: '13' },
+    { id: 'LF-3', label: 'Participants on lumiravostat in HRP-201', source: { kind: 'exposed', table: 'HRP-201-T14.3.1' }, value: '180' },
+  ]
+  ib.refs = [
+    { id: 'R1', section: 'pharm', text: 'Okafor-Lind T, Ruiz P. STRK1 signalling in keratinocyte inflammation. J Fict Dermatol Res. 2022;14:211-9 (fictional).' },
+    { id: 'R2', section: 'tox-repro', text: 'Halcyon Ridge study report HRP-NC-R01: embryo-fetal development study of HRP-4417 in rats. 2024 (fictional).' },
+  ]
   return ib
 }

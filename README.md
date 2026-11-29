@@ -98,6 +98,18 @@ Training only. All protocols, products and sponsors are fictional.
    library product. Five checks read it against the protocol: the IB edition the protocol cites,
    every expected adverse reaction among the risks in 2.2.1, doses within the highest dose given to
    humans, and completeness.
+   **The IB as a document (Phase IB-A):** a title page with the edition replaced and data
+   cut-off date, an optional confidentiality statement and signature page; the toxicology
+   headings (single dose, repeated dose, genotoxicity, carcinogenicity, reproductive, local
+   tolerance, other); nonclinical study records in the E6(R3) columns, loaded from the Drug
+   Development Simulator's records or imported as a `protocol-builder/nonclinical-records` file;
+   exposure margins (NOAEL to human equivalent dose by body surface area, FDA 2005, plus AUC and
+   Cmax margins) and the maximum recommended starting dose; adverse reaction tables built from a
+   study outputs file (`csr-studio/study-outputs`, from the CSR & Narrative Studio or the TLF
+   Programming Lab), with CIOMS frequencies; linked numbers that go stale when their source
+   changes; a summary length estimate; what the US, the EU and India each add beside the sections;
+   a literature list per section; and output as print-ready HTML or PDF and Word. Document checks
+   IB-D01 to IB-D06 and the margin check IB-C03 sit beside the protocol checks.
 9. **Review**: a readiness summary (required elements, consistency findings, SPIRIT score,
    cross-walks, IB, USDM), reviewer comments on a section or on quoted words (corrections and
    consistency comments block readiness until resolved), and a plain-language check of the
@@ -154,6 +166,12 @@ example and a quiz.
 | M14 | Convert HRP-201 from a legacy (ICH E6(R2) layout) PDF into M11 |
 | M15 | Review an AI-drafted section set with eight planted errors (simulated; no AI runs) |
 
+**Investigator's Brochure writer** (its own missions and lessons, outside the certificate):
+
+| Mission | Task |
+| --- | --- |
+| M16 | Write the first-in-human IB for tirelovant (TLV-207) from nonclinical records only, and bring the starting dose within the MRSD |
+
 **Certificate**: M1 to M10 passed and every Learn quiz passed, with a verification code the
 [Skills Passport](https://randomthingsonlineatsk-cloud.github.io/pharmolecule/passport.html) checks
 (prefix PB-). Distinction: all missions passed, three or more at expert level.
@@ -203,7 +221,9 @@ checks the VERDANT-1 hand-off at step 2, before the CDM step.
   E8(R1); E20 adaptive designs (draft).
 - SPIRIT 2025 (BMJ 2025;389:e081477; JAMA 2025); Regulation (EU) No 536/2014 Annex I section D; New Drugs and
   Clinical Trials Rules 2019, Third Schedule Table 2; 21 CFR 312.23(a)(6) and 312.30. The
-  ICH E6(R3) Appendix A (Investigator's Brochure). ISO 14155:2026 (fourth edition, March 2026),
+  ICH E6(R3) Appendix A (Investigator's Brochure); EU CTR Q&A (version 7.2) chapter 7 and the CTCG
+  safety addendum (version 3, December 2025) on the reference safety information; FDA, Estimating the
+  Maximum Safe Starting Dose in Initial Clinical Trials (2005); ICH M3(R2). ISO 14155:2026 (fourth edition, March 2026),
   Annex A; ISO 14971 for risk management; Regulation (EU) 2017/745 Annex XV.
 - Amendments: 21 CFR 312.30; Regulation (EU) No 536/2014, Articles 2(2)(13), 15 to 24, 54 and
   81(9); NDCT Rules 2019, Third Schedule. The classification key is this app's reading of those

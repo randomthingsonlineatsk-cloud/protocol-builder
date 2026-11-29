@@ -15,6 +15,7 @@ import { cipCoverage, cipFindings, DEVICE_RULES } from './cip'
 import { complexity } from './complexity'
 import { LEGACY, LEGACY_FACTS } from './legacy'
 import { AI_DRAFT } from './aidraft'
+import { IB_MISSION_DEFS, m16Start, gradeIbMission } from './ibmissions'
 
 export interface Question { id: string; q: string; options: string[]; answer: string; section: string }
 export interface MissionDef { id: string; title: string; brief: string; core: boolean; steps: string[]; pass: number; expert: number; start: () => Project; questions?: Question[]; classify?: { text: string; category: string }[]; handoff?: boolean; legacy?: boolean; aiReview?: boolean }
@@ -200,7 +201,10 @@ export function m13Start(): ProtocolData {
 }
 export const m13Target = () => complexity(EXAMPLES['HRP-301'].data()).score + 5
 
-export const missionById = (id: string) => MISSIONS.find((m) => m.id === id)!
+/** The Investigator's Brochure missions: apart from MISSIONS, so the Protocol Builder certificate is unchanged. */
+export const IB_MISSIONS: MissionDef[] = IB_MISSION_DEFS.map((m) => ({ ...m, start: () => m16Start(newProject) }))
+export const ALL_MISSIONS = [...MISSIONS, ...IB_MISSIONS]
+export const missionById = (id: string) => ALL_MISSIONS.find((m) => m.id === id)!
 export function startMission(id: string): Project { const m = missionById(id); const p = m.start(); p.mission = { id, startedUtc: new Date().toISOString(), answers: {} }; return p }
 
 // ---------- scoring ----------
@@ -209,6 +213,8 @@ const line = (label: string, ok: boolean | number, of: number) => ({ label, got:
 export function grade(p: Project): Score {
   const id = p.mission!.id, d = current(p), fs = findings(d), has = (pre: string) => fs.some((f) => f.rule.startsWith(pre))
   let detail: Score['detail'] = []
+  const ibs = gradeIbMission(p, d)
+  if (ibs) detail = ibs
   if (id === 'M1') {
     const a = p.mission!.answers ?? {}
     detail = M1_QUESTIONS.map((q, i) => ({ label: `${i + 1}. ${q.q}`, got: a[q.id] === q.answer ? 1 : 0, of: 1 }))

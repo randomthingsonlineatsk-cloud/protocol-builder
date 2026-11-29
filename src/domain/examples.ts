@@ -456,6 +456,16 @@ export const PRODUCTS: LibraryProduct[] = [
         { term: 'Cough', soc: 'Respiratory, thoracic and mediastinal disorders', frequency: 'Common (4%)', aka: ['paradoxical bronchospasm'] },
       ],
     } },
+  { id: 'tirelovant', name: 'Tirelovant', inn: 'tirelovant', code: 'TLV-207', cls: 'oral inhibitor of the PFS4 inflammasome sensor (fictional target)', form: 'capsule', strengths: ['10 mg', '50 mg', '100 mg'], route: 'Oral', summary: 'Nonclinical only: 4-week rat and dog studies (NOAELs 50 and 10 mg/kg/day), not genotoxic, no safety pharmacology findings. Not yet given to humans.', sponsor: 'Marlow Fen Therapeutics (fictional)',
+    ib: {
+      physchem: 'Tirelovant (TLV-207) is a small molecule (fictional structure), a pale yellow crystalline powder, poorly soluble in water at acid pH and soluble above pH 6. Hard capsules of 10, 50 and 100 mg with microcrystalline cellulose, mannitol and magnesium stearate; matching placebo capsules. Store below 25 °C.',
+      pharm: 'Inhibits the PFS4 inflammasome sensor (a fictional target) and so the release of IL-1β from monocytes stimulated with urate crystals (IC50 12 nM). In the rat urate-crystal arthritis model, 10 mg/kg halved joint swelling. Safety pharmacology: hERG IC50 above 30 µM; no cardiovascular effects in telemetered dogs up to 30 mg/kg and no CNS or respiratory effects in rats up to 150 mg/kg.',
+      animalPk: 'Oral bioavailability 45% in rats and 70% in dogs; half-life 3 hours in rats and 9 hours in dogs. Metabolised by CYP2C9 and glucuronidation; excreted in urine and faeces.',
+      tox: '',
+      humanPk: '', safety: '',
+      maxHumanDose: { value: 0, unit: 'mg', text: 'Not yet given to humans' },
+      rsi: [],
+    } },
 ]
 export const INDICATIONS: LibraryIndication[] = [
   { id: 'che', name: 'Moderate to severe chronic hand eczema', population: 'Adults with chronic hand eczema for at least 6 months inadequately controlled with topical corticosteroids', standardCare: 'Emollients and topical corticosteroids', endpoints: [{ text: 'IGA-CHE treatment success at the end of treatment', variableType: 'binary', procedure: 'IGA-CHE' }, { text: 'Percent change from baseline in HECSI', variableType: 'continuous', procedure: 'HECSI' }] },

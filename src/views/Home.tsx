@@ -7,7 +7,7 @@ import { download } from '../domain/store'
 import { deviceProject, blankProject, exampleProject, libraryProject, lifecycleProject, usdmProject, readProjectFile, status, protocolId, getLearner, setLearner } from '../domain/project'
 import { EXAMPLES, PRODUCTS, INDICATIONS, DESIGNS, type ExampleId } from '../domain/examples'
 import { CODELISTS } from '../domain/m11'
-import { MISSIONS, startMission } from '../domain/missions'
+import { MISSIONS, IB_MISSIONS, startMission } from '../domain/missions'
 import { Btn, Panel, Pill, Select, Table, inputCls, fmtUtc } from './ui'
 
 export default function Home({ onOpen }: { onOpen: () => void }) {
@@ -69,6 +69,14 @@ export default function Home({ onOpen }: { onOpen: () => void }) {
             {MISSIONS.map((m) => { const best = missionDone(m.id); return (
               <li key={m.id} className="rounded border border-lab-line p-2 flex flex-wrap items-start justify-between gap-2">
                 <div className="max-w-md"><p className="text-sm"><span className="font-mono text-lab-fda">{m.id}</span> {m.title}</p><p className="text-xs text-lab-text-muted">{m.brief}</p></div>
+                <div className="flex items-center gap-2">{best && <Pill tone={best.mission!.level === 'expert' ? 'purple' : best.mission!.level === 'pass' ? 'green' : 'amber'}>{best.mission!.score} · {best.mission!.level}</Pill>}<Btn onClick={() => go(startMission(m.id))}>Start</Btn></div>
+              </li>) })}
+          </ul>
+          <p className="font-mono text-xs text-lab-text-muted pt-1">Investigator’s Brochure writer (counts for its own badge, not the Protocol Builder certificate)</p>
+          <ul className="space-y-2">
+            {IB_MISSIONS.map((m) => { const best = missionDone(m.id); return (
+              <li key={m.id} className="rounded border border-lab-line p-2 flex flex-wrap items-start justify-between gap-2">
+                <div className="max-w-md"><p className="text-sm"><span className="font-mono text-lab-fda">{m.id}</span> {m.title} <Pill tone="purple">New</Pill></p><p className="text-xs text-lab-text-muted">{m.brief}</p></div>
                 <div className="flex items-center gap-2">{best && <Pill tone={best.mission!.level === 'expert' ? 'purple' : best.mission!.level === 'pass' ? 'green' : 'amber'}>{best.mission!.score} · {best.mission!.level}</Pill>}<Btn onClick={() => go(startMission(m.id))}>Start</Btn></div>
               </li>) })}
           </ul>

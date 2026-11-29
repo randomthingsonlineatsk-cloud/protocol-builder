@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../state'
 import { api, loadSession, saveSession, submissionPayload, verifySubmission, STATUS_PAGE, type Session, type Submission } from '../domain/classroom'
-import { MISSIONS } from '../domain/missions'
+import { ALL_MISSIONS as MISSIONS } from '../domain/missions'
 import { getLearner } from '../domain/project'
 import type { Project } from '../domain/types'
 import { Panel, Pill, Btn, Table, Select, TextArea, inputCls, fmtUtc } from './ui'
