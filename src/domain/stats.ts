@@ -93,9 +93,12 @@ export const SIZE_KINDS: { kind: Assumption['kind']; label: string; fields: (key
   { kind: 'tte', label: 'Time to event, 1:1 (Schoenfeld)', fields: ['hr', 'eventProb'] },
   { kind: 'crossover', label: 'Crossover 2×2, means', fields: ['delta', 'sd'] },
   { kind: 'single', label: 'Single arm, exact binomial', fields: ['p0', 'p1'] },
+  { kind: 'descriptive', label: 'No formal calculation (descriptive, as in phase 1)', fields: [] },
 ]
 export const FIELD_LABEL: Partial<Record<keyof Assumption, string>> = { p0: 'Control (or null) proportion p0', p1: 'Expected proportion p1', delta: 'Difference δ', sd: 'Standard deviation σ (within-participant for crossover)', margin: 'Non-inferiority margin M', hr: 'Hazard ratio', eventProb: 'Probability of an event during the trial' }
 
+/** Early studies (first-in-human, dose escalation) choose their size for safety and practicality, not power (ICH E9 section 3.5). */
+export const NO_CALCULATION = 'No formal calculation: the size is chosen for safety, tolerability and practicality, as is usual in phase 1. Say why in 10.11.'
 export function sizeFromFacts(f: KeyFacts): SizeResult & { events?: number; critical?: number } {
   const i = { alpha: f.alpha, sided: f.sided, power: f.power, dropoutPct: f.dropoutPct }, a = f.assumption
   const need = (...k: (keyof Assumption)[]) => { for (const x of k) if (!Number.isFinite(a[x] as number) || (a[x] as number) <= 0) throw new Error(`Give ${FIELD_LABEL[x]}.`) }
@@ -107,6 +110,7 @@ export function sizeFromFacts(f: KeyFacts): SizeResult & { events?: number; crit
     case 'tte': need('hr', 'eventProb'); return timeToEvent(a.hr!, a.eventProb!, i)
     case 'crossover': need('delta', 'sd'); return crossover(a.delta!, a.sd!, i)
     case 'single': need('p0', 'p1'); return singleArm(a.p0!, a.p1!, i)
+    case 'descriptive': throw new Error(NO_CALCULATION)
   }
 }
 

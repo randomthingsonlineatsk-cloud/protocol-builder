@@ -38,7 +38,7 @@ export interface KeyFacts {
   assumption: Assumption
 }
 
-export interface Assumption { kind: 'proportions' | 'means' | 'ni-proportions' | 'ni-means' | 'tte' | 'crossover' | 'single'; p0?: number; p1?: number; delta?: number; sd?: number; margin?: number; hr?: number; eventProb?: number }
+export interface Assumption { kind: 'proportions' | 'means' | 'ni-proportions' | 'ni-means' | 'tte' | 'crossover' | 'single' | 'descriptive'; p0?: number; p1?: number; delta?: number; sd?: number; margin?: number; hr?: number; eventProb?: number }
 export interface MultiplicityPlan { method: 'none' | 'bonferroni' | 'holm' | 'hochberg' | 'fixed-sequence' | 'graphical'; hypotheses: { id: string; label: string; weight: number }[]; transitions: number[][] }
 export interface InterimPlan { fractions: number[]; spending: 'obrien-fleming' | 'pocock'; purpose: string }
 

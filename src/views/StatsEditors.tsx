@@ -26,14 +26,15 @@ export function SampleEditor({ d, act }: { d: ProtocolData; act: Act }) {
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
         <label className="text-xs text-lab-text-muted md:col-span-2">Design<Select value={a.kind} onChange={(e) => act((x) => { x.facts.assumption = { ...x.facts.assumption, kind: e.target.value as typeof a.kind } })} options={SIZE_KINDS.map((k) => ({ value: k.kind, label: k.label }))} /></label>
         {kind.fields.map((k) => <Num key={k} label={FIELD_LABEL[k]!} step={0.01} value={a[k] as number} set={(n) => act((x) => { (x.facts.assumption as unknown as Record<string, number>)[k] = n })} />)}
-        <Num label="Power" step={0.05} value={f.power} set={(n) => act((x) => { x.facts.power = n })} />
+        {a.kind !== 'descriptive' && <><Num label="Power" step={0.05} value={f.power} set={(n) => act((x) => { x.facts.power = n })} />
         <Num label="Alpha" step={0.005} value={f.alpha} set={(n) => act((x) => { x.facts.alpha = n })} />
         <label className="text-xs text-lab-text-muted">Sides<Select value={String(f.sided)} onChange={(e) => act((x) => { x.facts.sided = Number(e.target.value) as 1 | 2 })} options={[{ value: '2', label: 'Two-sided' }, { value: '1', label: 'One-sided' }]} /></label>
+        </>}
         <Num label="Dropout (%)" value={f.dropoutPct} set={(n) => act((x) => { x.facts.dropoutPct = n })} />
         <Num label={a.kind === 'crossover' ? 'Per sequence (stated)' : a.kind === 'single' ? 'Participants (stated)' : 'Per arm (stated)'} value={f.perArm} set={(n) => act((x) => { x.facts.perArm = n })} />
         <Num label="Total participants (stated)" value={f.participants} set={(n) => act((x) => { x.facts.participants = n })} />
       </div>
-      {res ? <div className="rounded border border-lab-line bg-lab-panel-strong/50 p-2 text-xs font-mono space-y-1"><p>{res.formula}</p><p>{res.working}</p><p>× {groups} {a.kind === 'crossover' ? 'sequences' : a.kind === 'single' ? 'group' : 'arms'} = {res.perArm * groups} participants{res.events ? `; ${res.events} events needed` : ''}{res.critical ? `; success if at least ${res.critical} responders` : ''}</p></div> : <p className="text-xs text-lab-red">{err}</p>}
+      {res ? <div className="rounded border border-lab-line bg-lab-panel-strong/50 p-2 text-xs font-mono space-y-1"><p>{res.formula}</p><p>{res.working}</p><p>× {groups} {a.kind === 'crossover' ? 'sequences' : a.kind === 'single' ? 'group' : 'arms'} = {res.perArm * groups} participants{res.events ? `; ${res.events} events needed` : ''}{res.critical ? `; success if at least ${res.critical} responders` : ''}</p></div> : <p className={`text-xs ${a.kind === 'descriptive' ? 'text-lab-text-muted' : 'text-lab-red'}`}>{err}</p>}
       <Btn tone="grey" disabled={!res} onClick={() => act((x) => { if (!res) return; x.facts.perArm = res.perArm; x.facts.participants = res.perArm * groups })}>Use these numbers</Btn>
       <label className="block text-xs text-lab-text-muted">Sample size statement (10.11), as it appears in the protocol<TextArea value={d.statements['10.11'] ?? ''} onChange={(e) => act((x) => { x.statements['10.11'] = e.target.value; x.narrative['10.11'] = e.target.value })} /></label>
       <Btn tone="grey" disabled={!res} onClick={() => act((x) => {

@@ -9,6 +9,8 @@ import { ibDocFindings, ibMargins, readStudyOutputs, adrRows, cioms, addLink, st
 import { ibDocxBuffer } from '../src/domain/ibdocx'
 import { startMission, grade, submit, MISSIONS, IB_MISSIONS, missionById } from '../src/domain/missions'
 import { IB_LESSONS } from '../src/domain/ibmissions'
+import { findings } from '../src/domain/rules'
+import { sizeFromFacts } from '../src/domain/stats'
 import { LESSONS } from '../src/domain/learn'
 
 const rules = (fs: { rule: string }[]) => [...new Set(fs.map((f) => f.rule))].sort()
@@ -132,10 +134,21 @@ describe('M16 and lesson IB 1', () => {
     expect(ibDocFindings(p.ib!, d).some((f) => f.id === 'IB-C03:start')).toBe(true)
     expect(ibMargins(p.ib!, d).mrsd).toBe(32.4)
     expect(grade(p).score).toBeLessThan(30)
+    expect(findings(d)).toEqual([]) // the protocol itself is complete and consistent
+  })
+  test('changing the dose in 6.1 but not the arm costs the consistency line', () => {
+    const p = startMission('M16'), d = current(p)
+    d.interventions[0].doseValue = 30
+    expect(findings(d).map((f) => f.rule)).toEqual(['PB-I01'])
+  })
+  test('a phase 1 study needs no power calculation', () => {
+    const d = current(startMission('M16'))
+    expect(() => sizeFromFacts(d.facts)).toThrow(/No formal calculation/)
   })
   test('a complete answer scores 100', () => {
     const p = startMission('M16'), ib = p.ib!, d = current(p)
     d.interventions[0].doseValue = 30; d.interventions[0].dose = '30 mg'; d.interventions[0].name = 'Tirelovant 30 mg (cohort 1)'
+    d.arms[0].intervention = 'Tirelovant 30 mg or placebo (6:2), single oral dose'
     ib.date = '2026-12-01'; ib.front!.dataCutoff = '2026-10-31'
     const mr = addLink(ib, 'MRSD', { kind: 'mrsd' }, 300)
     Object.assign(ib.sections, {
@@ -151,6 +164,7 @@ describe('M16 and lesson IB 1', () => {
       guidance: `The most sensitive species is the dog (NOAEL 10 mg/kg/day, human equivalent dose 324 mg for 60 kg). With a safety factor of 10 the maximum recommended starting dose is ${mr} mg; the starting dose of 30 mg is below it. Monitor liver tests and the neutrophil count after each dose.`,
       rsiIntro: 'Tirelovant has not been given to humans: no serious adverse reactions are considered expected.',
     })
+    expect(findings(d)).toEqual([])
     const g = grade(p)
     expect(g.detail.filter((x) => x.got < x.of)).toEqual([])
     expect(g.score).toBe(100)

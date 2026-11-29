@@ -214,7 +214,7 @@ export function findings(d: ProtocolData): Finding[] {
   const nStated = firstInt(d.statements['10.11'])
   if (Number.isFinite(nStated) && nStated !== f.participants) add('PB-T01', 'n', ['10.11', '1.1.2'], `10.11 says ${nStated}; the protocol plans ${f.participants} participants.`, 'Use one number.')
   if (f.perArm * d.arms.length !== f.participants) add('PB-T01', 'arms', ['10.11'], `${f.perArm} per arm × ${d.arms.length} arms is ${f.perArm * d.arms.length}, not ${f.participants}.`, 'Correct the total or the number per arm.')
-  try {
+  if (f.assumption.kind !== 'descriptive') try {
     const s = sizeFromFacts(f)
     if (Math.abs(s.perArm - f.perArm) > 1) add('PB-T02', 'calc', ['10.11'], `The assumptions in 10.11 give ${s.perArm} per arm (${s.evaluable} evaluable, ${f.dropoutPct}% dropout); the protocol states ${f.perArm}.`, 'Correct the assumptions or the number.')
   } catch { add('PB-T02', 'calc', ['10.11'], 'The sample size assumptions are incomplete or out of range.', 'Give alpha, power, dropout and the effect assumptions.') }
