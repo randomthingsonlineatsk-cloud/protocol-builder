@@ -8,6 +8,7 @@ import { deviceProject, blankProject, exampleProject, libraryProject, lifecycleP
 import { EXAMPLES, PRODUCTS, INDICATIONS, DESIGNS, type ExampleId } from '../domain/examples'
 import { CODELISTS } from '../domain/m11'
 import { MISSIONS, IB_MISSIONS, startMission } from '../domain/missions'
+import { ibCertificate, ibCertificateHtml, ibPassportRecord } from '../domain/ibconnect'
 import { Btn, Panel, Pill, Select, Table, inputCls, fmtUtc } from './ui'
 
 export default function Home({ onOpen }: { onOpen: () => void }) {
@@ -81,6 +82,7 @@ export default function Home({ onOpen }: { onOpen: () => void }) {
               </li>) })}
           </ul>
           <CertificatePanel learner={learner} />
+          <IbBadgePanel learner={learner} />
         </Panel>
       </div>
 
@@ -108,6 +110,24 @@ function CertificatePanel({ learner }: { learner: { name: string; userId: string
       {c.eligible && <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-lab-cdsco">{c.code}</span>
         <Btn disabled={!learner.name.trim()} onClick={() => download('protocol-builder-certificate.html', certificateHtml(c, learner), 'text/html')}>Certificate (HTML)</Btn>
         <Btn tone="grey" disabled={!learner.name.trim()} onClick={() => download('protocol-builder-passport-record.json', JSON.stringify(passportRecord(c, learner), null, 2))}>Passport record (JSON)</Btn>
+        {!learner.name.trim() && <span className="text-xs text-lab-amber">Enter your name above first.</span>}</div>}
+    </div>
+  )
+}
+
+function IbBadgePanel({ learner }: { learner: { name: string; userId: string } }) {
+  const { projects } = useStore()
+  let quiz: Record<string, boolean> = {}, drill: number | null = null
+  try { quiz = JSON.parse(localStorage.getItem('protocol-builder:quiz') ?? '{}'); const v = localStorage.getItem('protocol-builder:drill-expectedness'); drill = v === null ? null : Number(v) } catch { /* storage blocked */ }
+  const c = ibCertificate(projects, quiz, drill, learner), left = c.criteria.filter((x) => !x.met)
+  return (
+    <div className="rounded border border-lab-line p-2 space-y-1 text-sm">
+      <p className="font-semibold">Badge: Investigator’s Brochure writer {c.eligible ? <Pill tone={c.distinction ? 'purple' : 'green'}>{c.distinction ? 'with distinction' : 'earned'}</Pill> : <Pill tone="grey">{c.criteria.length - left.length} of {c.criteria.length}</Pill>}</p>
+      <p className="text-xs text-lab-text-muted">Pass M16 to M19 and the three IB lesson quizzes. Distinction: M20 and M21 passed and the expectedness drill at 80 or more. It is separate from the Protocol Builder certificate, and its code checks on the Skills Passport like the certificate’s.</p>
+      {!c.eligible && <p className="text-xs">Still to do: {left.map((x) => x.label).join('; ')}.</p>}
+      {c.eligible && <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-lab-cdsco">{c.code}</span>
+        <Btn disabled={!learner.name.trim()} onClick={() => download('ib-writer-badge.html', ibCertificateHtml(c, learner), 'text/html')}>Badge (HTML)</Btn>
+        <Btn tone="grey" disabled={!learner.name.trim()} onClick={() => download('ib-writer-passport-record.json', JSON.stringify(ibPassportRecord(c, learner), null, 2))}>Passport record (JSON)</Btn>
         {!learner.name.trim() && <span className="text-xs text-lab-amber">Enter your name above first.</span>}</div>}
     </div>
   )

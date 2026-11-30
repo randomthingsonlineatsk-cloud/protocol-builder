@@ -133,6 +133,15 @@ Training only. All protocols, products and sponsors are fictional.
    prompts for biologicals, vaccines, ATMPs, biosimilars and combinations, with a first-in-human
    biological (vexalumab) using MABEL. Rules IB-V01 to IB-V06 and IB-P01. Ostrevia edition 4 is
    the corrected IB.
+   **Connections (Phase IB-E):** the application bundle carries the IB (or the SmPC); the IB file
+   (`protocol-builder/ib`) goes to the eCTD Dossier Builder's 1.14.4.1; the RSI file
+   (`protocol-builder/rsi`) to the Pharmacovigilance Detective; the DSUR inputs
+   (`protocol-builder/dsur-inputs`) list the RSI at the start of a reporting year, its changes,
+   exposure and the cumulative serious adverse reactions; the hand-off
+   (`protocol-builder-ib-handoff`) is checked by the pharmolecule hub's journey step "Write the
+   Investigator's Brochure". The "Investigator's Brochure writer" badge (M16 to M19 and the three
+   IB lessons; distinction with M20, M21 and the expectedness drill) has a verification code
+   (prefix IBW-) that the Skills Passport checks. A quiz bank adds practice questions to each IB lesson.
 9. **Review**: a readiness summary (required elements, consistency findings, SPIRIT score,
    cross-walks, IB, USDM), reviewer comments on a section or on quoted words (corrections and
    consistency comments block readiness until resolved), and a plain-language check of the

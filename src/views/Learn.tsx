@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LESSONS as PB_LESSONS } from '../domain/learn'
-import { IB_LESSONS } from '../domain/ibmissions'
+import { IB_LESSONS, IB_BANK } from '../domain/ibmissions'
 import Drill from './Drill'
 
 const LESSONS = [...PB_LESSONS, ...IB_LESSONS]
@@ -31,6 +31,11 @@ export default function Learn() {
           {l.sections.length > 1 && <p className="text-xs text-lab-text-muted">Sections: {l.sections.map((s) => `${s} ${TOC.find((t) => t.num === s)?.title ?? ''}`).join(' · ')}</p>}
         </Panel>
         {l.id === 'ib2' && <Drill />}
+        {IB_BANK[l.id] && <Panel title="More practice" sub={`${IB_BANK[l.id].length} more questions from the IB quiz bank. They do not count for the badge.`}>
+          <ol className="space-y-3 text-sm list-decimal pl-5">{IB_BANK[l.id].map((q, i) => { const k = `bank-${l.id}-${i}`, picked = ans[k]; return (
+            <li key={k}><p>{q.q}</p><div className="flex flex-col gap-1 mt-1">{q.options.map((o, j) => <label key={j} className="flex items-center gap-2 text-xs"><input type="radio" name={k} checked={picked === j} onChange={() => setAns({ ...ans, [k]: j })} />{o}</label>)}</div>
+              {picked !== undefined && <p className={`text-xs mt-1 ${picked === q.answer ? 'text-lab-cdsco' : 'text-lab-amber'}`}>{picked === q.answer ? 'Right. ' : 'Not quite. '}{q.why}</p>}</li>) })}</ol>
+        </Panel>}
         <Panel title="Check yourself" right={passed[l.id] !== undefined && <Pill tone={passed[l.id] ? 'green' : 'amber'}>{passed[l.id] ? 'passed' : 'not yet'}</Pill>}>
           <ol className="space-y-3 text-sm list-decimal pl-5">{l.quiz.map((q, i) => { const k = `${l.id}-${i}`, picked = ans[k]; return (
             <li key={k}><p>{q.q}</p><div className="flex flex-col gap-1 mt-1">{q.options.map((o, j) => <label key={j} className="flex items-center gap-2 text-xs"><input type="radio" name={k} checked={picked === j} onChange={() => setAns({ ...ans, [k]: j })} />{o}</label>)}</div>

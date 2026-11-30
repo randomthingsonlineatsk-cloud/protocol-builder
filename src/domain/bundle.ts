@@ -9,6 +9,7 @@ import { allCoverage } from './crosswalk'
 import { protocolHtml, reasonName } from './print'
 import { OPTIONS, REGIONS, categoryById } from './amend'
 
+import { ibFile } from './ibconnect'
 export const BUNDLE_FORMAT = 'protocol-builder-application-bundle' as const
 const clean = (s = '') => s.replace(/\s*\(fictional[^)]*\)/gi, '').trim()
 
@@ -47,6 +48,11 @@ export function coverNotes(p: Project): Partial<Record<Region, string>> {
   }
 }
 
+function bundleIb(p: Project) {
+  const ib = p.ib!, f = ibFile(p)
+  return { basis: f.basis.kind, product: f.product.name, code: f.product.code, edition: ib.edition, releaseDate: ib.date, dataCutoff: f.dataCutoff, citedEdition: f.citedBy.edition, smpc: ib.basis === 'smpc' && ib.stage === 'authorised' ? ib.smpc ?? null : null, rsiTerms: ib.rsi.map((t) => t.term), findings: f.findings, html: f.html }
+}
+
 export function applicationBundle(p: Project) {
   const d = current(p), st = status(p), u = usdmOfProject(p), issues = checkUsdm(u)
   const v = p.versions[p.versions.length - 1], a = v.amendment
@@ -72,6 +78,8 @@ export function applicationBundle(p: Project) {
       changes: a.changes.map((c) => ({ sections: c.sections, description: c.description, rationale: c.rationale, kind: categoryById(c.category)?.label ?? '', classification: Object.fromEntries(REGIONS.map((r) => [r.id, label(r.id, c.answers[r.id])])) })),
       coverNotes: coverNotes(p),
     } : null,
+    // The IB (or, for an authorised product used within its licence, the SmPC) that goes with the protocol
+    ib: p.ib ? bundleIb(p) : null,
     documents: { protocolHtml: protocolHtml(d, docOpts(p)) },
   }
 }

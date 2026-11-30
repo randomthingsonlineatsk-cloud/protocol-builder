@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../state'
 import { current } from '../domain/project'
-import { IB_SECTIONS, IB_RULES, blankIb, ibFromLibrary, ibFindings, citedEdition, type Ib } from '../domain/ib'
+import { IB_SECTIONS, IB_RULES, blankIb, ibFromLibrary, ibFindings, citedEdition, hrpIb, type Ib } from '../domain/ib'
+import { glvIb } from '../domain/glyvantra'
+import { ibFile, dsurInputs, ibHandoff } from '../domain/ibconnect'
+import { rsiFile as rsiFileOf } from '../domain/rsi'
 import { PRODUCTS } from '../domain/examples'
 import { BUNDLED_NC, NC_HEAD, NC_TYPES, ncTableRows, readNcRecords } from '../domain/nonclinical'
 import { E6_REF, IB_DOC_RULES, MARGIN_HEAD, REGION_NOTES, STAGES, TOX_HEADINGS, addLink, adrRows, blankFront, exposed, highestDose, ibDocFindings, ibHtml, ibMargins, marginRows, readStudyOutputs, refreshLinks, renderText, resolve, staleLinks, startingDose, summaryLength, WORDS_PER_PAGE, type LinkSource } from '../domain/ibdoc'
 import { download } from '../domain/store'
+import { protocolId as protocolIdOf } from '../domain/project'
 import { Btn, Panel, Pill, Select, Table, Tabs, TextArea, inputCls } from './ui'
 import { RSI_RULES, PRODUCT_TYPES, REGIONS, candidates, dataFrequency, expectedness, rsiFile, rsiFindings, termData, usListed, type SafetyCase } from '../domain/rsi'
 import { IB_TERMS, TERMS_NOTE, findTerm } from '../domain/ibterms'
@@ -30,6 +34,8 @@ export default function Brochure() {
         <label className="text-lab-text-muted">Library product<Select value={pick} onChange={(e) => setPick(e.target.value)} options={PRODUCTS.map((x) => ({ value: x.id, label: `${x.inn} (${x.code})` }))} /></label>
         <Btn onClick={() => act((pp) => { pp.ib = ibFromLibrary(PRODUCTS.find((x) => x.id === pick)!) })}>Start the IB from the library product</Btn>
         <Btn tone="grey" onClick={() => act((pp) => { pp.ib = blankIb(pick) })}>Start a blank IB</Btn>
+        {pick === 'lumiravostat' && <Btn tone="grey" onClick={() => act((pp) => { pp.ib = hrpIb() })}>Use Ostrevia’s IB, edition 3</Btn>}
+        {/glyvantra|GLV-12/i.test(named) && <Btn tone="grey" onClick={() => act((pp) => { pp.ib = glvIb() })}>Use Glyvantra’s IB, edition 4</Btn>}
       </div>
       <p className="text-xs text-lab-text-muted">The library fills the title page and the sections its data can give (properties, nonclinical, human pharmacokinetics and safety, the highest dose so far and the expected adverse reactions), and loads the nonclinical records where the Drug Development Simulator has them. The summary, introduction and guidance for the investigator are yours to write.</p>
     </Panel>
@@ -249,6 +255,7 @@ function ChecksTab() {
 function OutputTab() {
   const { p } = useStore()
   const ib = p!.ib!, d = current(p!), base = `${(ib.front?.code || ib.productId).replace(/[^\w.-]+/g, '_')}-IB-edition-${ib.edition}`
+  const [year, setYear] = useState(() => Math.max(1, annualCycle(ib, new Date().toISOString().slice(0, 10)).length - 1))
   const printIt = () => { const w = window.open('', '_blank'); if (!w) return; w.document.write(ibHtml(ib, d)); w.document.close(); setTimeout(() => w.print(), 400) }
   return (
     <Panel title="The Investigator's Brochure" sub="Title page, table of contents, every section with its nonclinical, margin and adverse reaction tables, and the reference safety information boxed in its own section. Print it or save it as PDF from the print dialog, or download HTML or Word.">
@@ -256,6 +263,17 @@ function OutputTab() {
         <Btn onClick={printIt}>Print or save as PDF</Btn>
         <Btn tone="grey" onClick={() => download(`${base}.html`, ibHtml(ib, d), 'text/html')}>HTML</Btn>
         <Btn tone="grey" onClick={async () => { const { ibDocxBlob } = await import('../domain/ibdocx'); const b = await ibDocxBlob(ib, d); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${base}.docx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }}>Word document (DOCX)</Btn>
+      </div>
+      <div className="rounded border border-lab-line p-2 space-y-2 text-sm">
+        <p className="font-semibold">For the other apps</p>
+        <div className="flex flex-wrap gap-2">
+          <Btn tone="grey" onClick={() => download(`${base}.json`, JSON.stringify(ibFile(p!), null, 2))}>IB file for the eCTD Dossier Builder (1.14.4.1)</Btn>
+          <Btn tone="grey" onClick={() => download(`${base}-RSI.json`, JSON.stringify(rsiFileOf(ib), null, 2))}>RSI file for the PV apps</Btn>
+          {ib.dibd && <><Select aria-label="DSUR year" className="text-xs" value={String(year)} onChange={(e) => setYear(Number(e.target.value))} options={annualCycle(ib, '9999-12-31').slice(0, 10).map((y) => ({ value: String(y.year), label: `DSUR year ${y.year} (to ${y.dlp})` }))} />
+            <Btn tone="grey" onClick={() => download(`${base}-DSUR-year-${year}-inputs.json`, JSON.stringify(dsurInputs(ib, year), null, 2))}>DSUR inputs</Btn></>}
+          {protocolIdOf(p!) === 'HRP-301' && <Btn tone="green" onClick={() => download('HRP-301-ib-handoff.json', JSON.stringify(ibHandoff(p!), null, 2))}>Hand-off for the Ostrevia journey</Btn>}
+        </div>
+        <p className="text-xs text-lab-text-muted">The application bundle (Export page) now carries the IB too. The eCTD Dossier Builder places the IB file in 1.14.4.1 of a US IND sequence; the Pharmacovigilance Detective judges study cases against the RSI file in force on each onset date; the DSUR inputs list the RSI at the start of the period, its changes, the exposure and the cumulative serious adverse reactions; the hub’s journey checks the hand-off at “Write the Investigator’s Brochure”.</p>
       </div>
       <iframe title="IB preview" className="w-full h-[36rem] rounded border border-lab-line bg-white" srcDoc={ibHtml(ib, d)} />
     </Panel>

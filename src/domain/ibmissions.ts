@@ -374,3 +374,40 @@ export const IB_LESSONS: Lesson[] = [
       { q: 'An authorised product is studied in a population outside its licence. Can the SmPC replace the IB?', options: ['No: an IB for the new use is needed', 'Yes, always', 'Only in the US'], answer: 0, why: 'E6(R3): an authorised product studied for a new use should have an IB specific to that use.' },
     ] },
 ]
+
+// ---------- the IB quiz bank: more practice questions for each IB lesson ----------
+type Q = Lesson['quiz'][number]
+/** Puts the right answer (written first) at a position that varies with the question, so it is not always the first option. */
+const rotate = (x: Q): Q => { const n = x.options.length, r = x.q.length % n, right = x.options[x.answer], options = [...x.options.slice(r), ...x.options.slice(0, r)]; return { ...x, options, answer: options.indexOf(right) } }
+const q = (text: string, options: string[], why: string): Q => rotate({ q: text, options, answer: 0, why })
+for (const l of IB_LESSONS) l.quiz = l.quiz.map(rotate)
+export const IB_BANK: Record<string, Q[]> = {
+  ib1: [
+    q('Which section of the IB comes first after the table of contents?', ['The summary, ideally no more than two pages', 'The introduction', 'The nonclinical studies'], 'E6(R3) A.3: table of contents, summary, introduction, then properties, nonclinical, effects in humans and guidance.'),
+    q('A dog NOAEL is 6 mg/kg/day. What is its human equivalent dose for a 60 kg adult (dog Km 20, human Km 37)?', ['About 195 mg', 'About 360 mg', 'About 6 mg'], '6 × 20 / 37 = 3.24 mg/kg; × 60 kg ≈ 195 mg.'),
+    q('What does the title page of an E6(R3) IB give that R2 did not ask for?', ['The edition replaced and the data cut-off date', 'The investigator’s signature', 'The sponsor’s auditor'], 'E6(R3) A.2 suggests the edition number, the edition replaced, the release date and the data cut-off date.'),
+    q('How is a monoclonal antibody’s human equivalent dose usually scaled?', ['By body weight (mg/kg)', 'By body surface area', 'By plasma volume'], 'FDA 2005: proteins above 100 kDa scale by body weight; small molecules by body surface area.'),
+    q('For a biological with agonist activity, which dose usually sets the first-in-human start?', ['The minimal anticipated biological effect level (MABEL)', 'The NOAEL human equivalent dose', 'The highest nonclinical dose'], 'The EMA first-in-human guideline (2017) asks for MABEL where the mode of action carries risk.'),
+    q('Which US rule lists what the IB contains?', ['21 CFR 312.23(a)(5)', '21 CFR 312.32', '21 CFR 50.25'], '312.23(a)(5) lists the IB contents; 312.32 is IND safety reporting; 50.25 is informed consent.'),
+    q('Which Indian rule sets the IB contents?', ['NDCT Rules 2019, Third Schedule, Table 7', 'Schedule Y of 1945', 'The CDSCO SEC guidance'], 'Table 7 of the Third Schedule of the New Drugs and Clinical Trials Rules 2019.'),
+  ],
+  ib2: [
+    q('Can "infections" be a term in the RSI?', ['No: it is a medical concept; name the specific reactions', 'Yes, if frequent', 'Only for biologicals'], 'Q7.11: vague terms and medical concepts are not used; use preferred terms.'),
+    q('Two RSI rows read "neutropenia" and "neutrophil count decreased". What is wrong?', ['Two terms for the same phenomenon', 'Nothing', 'Neutropenia is never serious'], 'Q7.13: one preferred term per phenomenon; the other can be a synonym.'),
+    q('The RSI gives a frequency of "unknown". Is that acceptable?', ['No: a frequency is needed, as a category or cases over exposed', 'Yes, early in development', 'Yes, if footnoted'], 'Q7.10: every term has a frequency; with low exposure give the number of cases over the number exposed.'),
+    q('Where is the RSI for an authorised product used within its licence in the EU?', ['SmPC section 4.8', 'The company core data sheet', 'The IB summary'], 'Q7.9: SmPC section 4.8; the CCDS alone is not accepted.'),
+    q('A listed reaction now occurs twice as often as the RSI states. In the EU, a new case is:', ['Unexpected (a SUSAR if serious and suspected)', 'Expected', 'Not reportable'], 'Q7.12: a frequency above the RSI’s makes a case unexpected.'),
+    q('In the US, a listed reaction is more severe than the IB describes. It is:', ['Unexpected under 312.32(a)', 'Expected, because it is listed', 'Reported only in the annual report'], '312.32(a): unexpected if not listed at the specificity or severity observed.'),
+    q('With no expected serious reactions yet, what does section 7 do?', ['States that none are considered expected', 'Is left out', 'Lists the nonclinical findings'], 'Q7.15: the section is kept and says so.'),
+    q('Who decides that a serious event is a suspected reaction for SUSAR reporting?', ['Either the investigator or the sponsor judging a reasonable possibility', 'Only the sponsor', 'Only the ethics committee'], 'Either opinion of a reasonable causal possibility makes it suspected; the sponsor cannot downgrade the investigator’s assessment.'),
+  ],
+  ib3: [
+    q('The development international birth date is 12 September 2023. When is the third data lock point?', ['11 September 2026', '12 September 2026', '31 December 2026'], 'Each reporting year runs from the DIBD; the data lock point is the last day of the year.'),
+    q('How long after the data lock point is the annual safety report due?', ['60 days', '30 days', '90 days'], 'CTCG Q&A addendum item 6 and ICH E2F: within 60 days of the data lock point.'),
+    q('Edition 4 changes an RSI frequency from 3.1% to 3.5%, both "common". In the EU this is:', ['Not a substantial modification for the RSI', 'A substantial modification', 'An urgent safety measure'], 'Q7.16: exposure changes that keep the frequency category are not substantial.'),
+    q('An urgent safety measure was taken on 20 November. By when are the regulators notified?', ['27 November (within 7 days)', '5 December (within 15 days)', 'With the next annual report'], 'EU CTR Article 54 and CTCG item 10: within 7 days, followed by a substantial modification.'),
+    q('Which goes in the summary of changes for a new edition?', ['Every change by section, with its reason', 'Only RSI changes', 'Only new studies'], 'Every changed section, with the reason, so reviewers can follow it with the tracked-changes copy.'),
+    q('Under US rules, how does a revised IB reach FDA and investigators?', ['An information amendment (312.31) and copies to every investigator (312.55)', 'A protocol amendment only', 'The annual report only'], 'The IB is not part of the protocol; 312.55 requires informing investigators.'),
+    q('A low-impact safety update arrives mid-year. What is the route?', ['Send it with the next substantial modification, with a Dear Investigator Letter', 'An urgent safety measure', 'Change the RSI at once'], 'CTCG item 13: low impact goes with the next substantial modification.'),
+  ],
+}
