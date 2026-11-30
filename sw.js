@@ -1,6 +1,6 @@
 // Generated at build time by tools/sw-plugin.ts. Precaches the app for offline use.
-const CACHE = "pb-mx2rad1v";
-const FILES = ["./","./index.html","./favicon.svg","./assets/index-DQ2xxiBu.js","./assets/docx-BLlx6R0g.js","./assets/ibdocx-D6GpP4ol.js","./assets/layout-BwCIAKvE.js","./assets/index-BoKPGrij.css"];
+const CACHE = "pb-mx3e7q9k";
+const FILES = ["./","./index.html","./favicon.svg","./assets/index-BDoarTbh.js","./assets/docx-BnIwawCw.js","./assets/ibdocx-ejhOjR8G.js","./assets/layout-BwCIAKvE.js","./assets/index-gf97cCaQ.css"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pb-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
