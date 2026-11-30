@@ -111,6 +111,13 @@ Training only. All protocols, products and sponsors are fictional.
    changes; a summary length estimate; what the US, the EU and India each add beside the sections;
    a literature list per section; and output as print-ready HTML or PDF and Word. Document checks
    IB-D01 to IB-D06 and the margin check IB-C03 sit beside the protocol checks.
+   **The reference safety information (Phase IB-B):** an RSI tab with the evidence behind each row
+   (serious cases, exposure, source and data cut, seriousness note, new in this edition), an
+   app-made terms list of about 150 preferred terms in the style of MedDRA (not MedDRA), the
+   qualifying rules IB-R01 to IB-R12 from the EU CTR Q&A chapter 7, a candidate finder that reads
+   the adverse event tables and serious adverse event listings of imported study outputs, an
+   expectedness check against the RSI in force on a case's onset date in the EU, the US and India,
+   and an RSI file (`protocol-builder/rsi`) for the pharmacovigilance apps.
 9. **Review**: a readiness summary (required elements, consistency findings, SPIRIT score,
    cross-walks, IB, USDM), reviewer comments on a section or on quoted words (corrections and
    consistency comments block readiness until resolved), and a plain-language check of the
@@ -172,6 +179,9 @@ example and a quiz.
 | Mission | Task |
 | --- | --- |
 | M16 | Write the first-in-human IB for tirelovant (TLV-207) from nonclinical records only, and bring the starting dose within the MRSD |
+| M17 | Fix an Ostrevia RSI with ten planted errors, each a finding inspectors report |
+
+Lesson IB 2 ends with an expectedness drill: ten VERDANT-1 cases judged in three regions against the RSI in force on each onset date.
 
 **Certificate**: M1 to M10 passed and every Learn quiz passed, with a verification code the
 [Skills Passport](https://randomthingsonlineatsk-cloud.github.io/pharmolecule/passport.html) checks

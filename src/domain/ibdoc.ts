@@ -67,6 +67,7 @@ export interface AdrTable {
   rows: { soc: string; pt: string; n: number[] }[]
   adr: string[]                         // preferred terms the writer judges to be adverse drug reactions
   indication: string
+  sae?: { pt: string; arm: string; related: boolean; severity: string; day: number | null }[]   // the serious adverse event listing
 }
 interface StudyOutputs { format: string; study: string; title?: string; groups: string[]; outputs: { id: string; title: string; kind: string; frame: { columns: string[]; rows: (string | null)[][] } | null; display?: { population?: string } | null }[] }
 
@@ -84,6 +85,13 @@ export function readStudyOutputs(text: string, indication = ''): AdrTable[] {
     const cats = [...new Set(f.rows.filter((r) => r[0] === 'PT' && r[3] === 'n').map((r) => String(r[2])))]
     const rows = cats.map((c) => { const [soc, pt] = c.split(' | '); return { soc: soc ?? '', pt: pt ?? soc ?? '', n: groups.map((g) => Number(f.rows.find((r) => r[0] === 'PT' && r[1] === g.name && r[2] === c && r[3] === 'n')?.[4] ?? 0)) } })
     out.push({ id: `${j.study}-${o.id}`, study: j.study, output: o.id, title: o.title, population: o.display?.population ?? '', groups, rows, adr: [], indication })
+  }
+  // The serious adverse event listing, when the file has one, gives the cases behind each term.
+  const l = j.outputs.find((o) => o.kind === 'listing' && o.frame && ['AEDECOD', 'AEREL', 'TRT01A'].every((c) => o.frame!.columns.includes(c)))
+  if (l?.frame) {
+    const c = (n: string) => l.frame!.columns.indexOf(n)
+    const sae = l.frame.rows.map((r) => ({ pt: String(r[c('AEDECOD')] ?? ''), arm: String(r[c('TRT01A')] ?? ''), related: /^(y|yes|related|probabl|possibl)/i.test(String(r[c('AEREL')] ?? '')), severity: String(r[c('AESEV')] ?? ''), day: c('ASTDY') >= 0 && r[c('ASTDY')] !== null ? Number(r[c('ASTDY')]) : null }))
+    for (const t of out) t.sae = sae
   }
   if (!out.length) throw new Error('The file has no adverse event table by system organ class and preferred term.')
   return out

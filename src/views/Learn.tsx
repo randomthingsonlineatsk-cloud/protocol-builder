@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LESSONS as PB_LESSONS } from '../domain/learn'
 import { IB_LESSONS } from '../domain/ibmissions'
+import Drill from './Drill'
 
 const LESSONS = [...PB_LESSONS, ...IB_LESSONS]
 import { TOC } from '../domain/m11'
@@ -26,9 +27,10 @@ export default function Learn() {
       <div className="space-y-3">
         <Panel title={l.title} sub={l.sections.length ? `M11 ${l.sections.map((s) => (s === 'TP' ? 'title page' : s)).join(', ')}` : undefined}>
           <div className="text-sm space-y-2 max-w-3xl">{l.paras.map((p, i) => <p key={i}>{p}</p>)}</div>
-          <div className="rounded border border-lab-cdsco/50 bg-lab-cdsco-soft/30 p-3 text-sm max-w-3xl"><p className="font-mono text-xs text-lab-cdsco mb-1">{IB_LESSONS.some((x) => x.id === l.id) ? 'Worked example: tirelovant (TLV-207)' : 'Worked example: VERDANT-1 (HRP-301)'}</p>{l.example}</div>
+          <div className="rounded border border-lab-cdsco/50 bg-lab-cdsco-soft/30 p-3 text-sm max-w-3xl"><p className="font-mono text-xs text-lab-cdsco mb-1">{l.id === 'ib1' ? 'Worked example: tirelovant (TLV-207)' : IB_LESSONS.some((x) => x.id === l.id) ? 'Worked example: Ostrevia (HRP-4417)' : 'Worked example: VERDANT-1 (HRP-301)'}</p>{l.example}</div>
           {l.sections.length > 1 && <p className="text-xs text-lab-text-muted">Sections: {l.sections.map((s) => `${s} ${TOC.find((t) => t.num === s)?.title ?? ''}`).join(' · ')}</p>}
         </Panel>
+        {l.id === 'ib2' && <Drill />}
         <Panel title="Check yourself" right={passed[l.id] !== undefined && <Pill tone={passed[l.id] ? 'green' : 'amber'}>{passed[l.id] ? 'passed' : 'not yet'}</Pill>}>
           <ol className="space-y-3 text-sm list-decimal pl-5">{l.quiz.map((q, i) => { const k = `${l.id}-${i}`, picked = ans[k]; return (
             <li key={k}><p>{q.q}</p><div className="flex flex-col gap-1 mt-1">{q.options.map((o, j) => <label key={j} className="flex items-center gap-2 text-xs"><input type="radio" name={k} checked={picked === j} onChange={() => setAns({ ...ans, [k]: j })} />{o}</label>)}</div>

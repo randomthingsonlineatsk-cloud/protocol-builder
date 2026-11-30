@@ -124,7 +124,7 @@ describe('output', () => {
 describe('M16 and lesson IB 1', () => {
   test('IB missions and lessons sit apart from the certificate lists', () => {
     expect(MISSIONS.some((m) => m.id === 'M16')).toBe(false)
-    expect(IB_MISSIONS.map((m) => m.id)).toEqual(['M16'])
+    expect(IB_MISSIONS.map((m) => m.id)).toContain('M16')
     expect(missionById('M16').title).toMatch(/first-in-human/)
     expect(LESSONS.some((l) => l.id === 'ib1')).toBe(false)
     for (const l of IB_LESSONS) for (const q of l.quiz) expect(q.answer).toBeLessThan(q.options.length)

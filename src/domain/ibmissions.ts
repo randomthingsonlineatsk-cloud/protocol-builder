@@ -2,8 +2,9 @@
 // Protocol Builder lessons, so the Protocol Builder certificate stays as it was; they count for
 // the separate "Investigator's Brochure writer" badge (Phase IB-E).
 import type { Project, ProtocolData } from './types'
-import { emptyData, PRODUCTS } from './examples'
-import { ibFindings, ibFromLibrary, IB_SECTIONS } from './ib'
+import { emptyData, PRODUCTS, EXAMPLES } from './examples'
+import { ibFindings, ibFromLibrary, IB_SECTIONS, hrpIb, type Ib } from './ib'
+import { rsiFindings, expectedness, type SafetyCase, type Region, type Verdict } from './rsi'
 import { ibDocFindings, ibMargins, startingDose, TOX_HEADINGS, renderText } from './ibdoc'
 import type { Lesson } from './learn'
 import { findings } from './rules'
@@ -142,6 +143,12 @@ export function fihData(): ProtocolData {
   return structuredClone(d)
 }
 
+export function m17Start(newProject: (name: string, d: ProtocolData, s: Project['source'], phase?: string) => Project): Project {
+  const p = newProject('M17: fix the Ostrevia RSI', EXAMPLES['HRP-301'].data(), 'mission', 'Phase 3')
+  p.ib = m17Ib()
+  return p
+}
+
 export function m16Start(newProject: (name: string, d: ProtocolData, s: Project['source'], phase?: string) => Project): Project {
   const p = newProject('M16: the tirelovant first-in-human IB', fihData(), 'mission', 'Phase 1')
   const pr = PRODUCTS.find((x) => x.id === 'tirelovant')!
@@ -149,14 +156,58 @@ export function m16Start(newProject: (name: string, d: ProtocolData, s: Project[
   return p
 }
 
+/** Ostrevia's RSI with ten planted problems, each one a finding an inspector has reported. */
+export function m17Ib(): Ib {
+  const ib = hrpIb()
+  const t = ib.adr![0]
+  t.rows.push({ soc: 'Infections and infestations', pt: 'Herpes zoster', n: [0, 1, 1, 2] }, { soc: 'Blood and lymphatic system disorders', pt: 'Neutrophil count decreased', n: [0, 1, 1, 2] },
+    { soc: 'Infections and infestations', pt: 'Pneumonia', n: [0, 1, 1, 1] }, { soc: 'Immune system disorders', pt: 'Angioedema', n: [0, 0, 1, 0] })
+  const S = (pt: string, arm: string, related = true, severity = 'SEVERE', day = 40) => ({ pt, arm, related, severity, day })
+  t.sae = [S('Alanine aminotransferase increased', 'Lumiravostat 10 mg', true, 'MODERATE', 29), S('Alanine aminotransferase increased', 'Lumiravostat 25 mg', true, 'SEVERE', 57),
+    S('Herpes zoster', 'Lumiravostat 10 mg', true, 'SEVERE', 64), S('Herpes zoster', 'Lumiravostat 25 mg', true, 'SEVERE', 38),
+    S('Neutrophil count decreased', 'Lumiravostat 25 mg', true, 'SEVERE', 22), S('Neutrophil count decreased', 'Lumiravostat 25 mg', true, 'SEVERE', 50),
+    S('Pneumonia', 'Lumiravostat 5 mg', true, 'SEVERE', 71), S('Pneumonia', 'Lumiravostat 10 mg', true, 'SEVERE', 33), S('Pneumonia', 'Lumiravostat 25 mg', true, 'SEVERE', 45),
+    S('Angioedema', 'Lumiravostat 10 mg', true, 'MODERATE', 2), S('Wrist fracture', 'Placebo', false, 'MODERATE', 30)]
+  t.adr = ['Upper respiratory tract infection', 'Alanine aminotransferase increased', 'Herpes zoster', 'Neutrophil count decreased', 'Pneumonia', 'Angioedema']
+  const R = (term: string, soc: string, frequency: string, x: Partial<Ib['rsi'][number]> = {}) => ({ term, soc, frequency, aka: [], exposed: 180, source: 'HRP-201, data cut 2025-09-30', ...x })
+  ib.rsi = [
+    R('Upper respiratory tract infection', 'Infections and infestations', 'Very common (12%)'),
+    R('Alanine aminotransferase increased', 'Investigations', 'Uncommon (0.5%)', { seriousCases: 2, aka: ['ALT increased'] }),
+    R('Angioedema', 'Immune system disorders', 'Uncommon (1 of 180)', { seriousCases: 1 }),
+    R('Hepatic failure', 'Hepatobiliary disorders', 'Uncommon (2 of 180)', { seriousCases: 2, note: 'including 1 fatal case' }),
+    R('Herpes zoster', 'Infections and infestations', 'Unknown', { seriousCases: 2, added: true }),
+    R('Infections', 'Infections and infestations', 'Common', { seriousCases: 3 }),
+    R('Neutropenia', 'Blood and lymphatic system disorders', 'Common (4 of 180)', { seriousCases: 2 }),
+    R('Neutrophil count decreased', 'Blood and lymphatic system disorders', 'Common (4 of 180)', { seriousCases: 2 }),
+    R('Pancreatitis', 'Gastrointestinal disorders', 'Uncommon'),
+  ]
+  ib.sections.rsiIntro += ' Headache is also expected in some participants.'
+  return ib
+}
+export const M17_PLANTED = ['IB-R01:Upper respiratory tract infection', 'IB-R08:Alanine aminotransferase increased', 'IB-R02:Angioedema', 'IB-R03:Hepatic failure', 'IB-R04:Herpes zoster', 'IB-R09:Herpes zoster', 'IB-R05:Infections', 'IB-R06:Neutropenia|Neutrophil count decreased', 'IB-R07:Pancreatitis', 'IB-R10:Headache']
+
 export const IB_MISSION_DEFS = [
   { id: 'M16', title: 'Write a first-in-human Investigator’s Brochure', core: false, pass: 70, expert: 100,
     brief: 'Marlow Fen (fictional) will soon give tirelovant, a new oral inflammasome inhibitor, to people for the first time in TLV-207-101, a single ascending dose study in healthy adults. The IB has the product properties and pharmacology from the Drug Development Simulator\'s records and nothing else. Write it from the nonclinical records, check the exposure margins, and make sure the starting dose in the protocol is one the IB supports.',
     steps: ['Investigator’s brochure: fill the title page (release date and data cut-off) and read the nonclinical records and the margins table.', 'Write the summary, the introduction, 4.3 and its headings (single dose, repeated dose, genotoxicity, reproductive toxicity), citing at least one exposure margin as a number from the table or as a linked number.', 'Sections 5.1 and 5.2: say plainly that tirelovant has not yet been given to humans. Section 7: say that no serious adverse reactions are considered expected.', 'In section 6 of the IB, justify the starting dose from the maximum recommended starting dose. If the protocol starts above it, lower cohort 1 in the protocol (the intervention in 6.1 and the arm), and update 6.2, then submit.'] },
+  { id: 'M17', title: 'Fix a reference safety information table with ten errors', core: false, pass: 70, expert: 100,
+    brief: 'A colleague drafted the RSI for an Ostrevia edition from the HRP-201 data. It has ten problems of the kinds inspectors keep finding: a non-serious term, a single case, a fatal reaction listed as expected, an "unknown" frequency, a vague term, a synonym pair, a term with no data behind it, a wrong frequency category, a new term without a benefit-risk statement, and an expected reaction named outside the table. Fix each one without breaking what is right.',
+    steps: ['Investigator’s brochure, RSI tab: read the candidate finder. It shows which terms the HRP-201 data support and why the others do not.', 'Fix the table: remove what does not qualify, give every row a preferred term and the frequency the data give, and keep one term per phenomenon.', 'Keep the reactions that do qualify (raised ALT and herpes zoster among them), and write the benefit-risk statement a new term needs (section 6 or 7).', 'Take any expected reaction out of the section 7 text unless it is in the table, then submit.'] },
 ]
 
 /** The score of an IB mission, or null when the mission is not one of these. */
 export function gradeIbMission(p: Project, d: ProtocolData) {
+  if (p.mission?.id === 'M17') {
+    const ib = p.ib
+    if (!ib) return [line('The IB exists', false, 100)]
+    const rf = rsiFindings(ib, d), ids = new Set(rf.map((f) => f.id))
+    const kept = ['Alanine aminotransferase increased', 'Herpes zoster'].every((t) => ib.rsi.some((r) => r.term.toLowerCase() === t.toLowerCase()))
+    const LABEL: Record<string, string> = { 'IB-R01': 'non-serious term removed', 'IB-R02': 'single case removed', 'IB-R03': 'fatal reaction no longer expected', 'IB-R04': 'frequency given', 'IB-R05': 'vague term replaced', 'IB-R06': 'one term per phenomenon', 'IB-R07': 'unsupported term removed', 'IB-R08': 'frequency category corrected', 'IB-R09': 'benefit-risk statement for the new term', 'IB-R10': 'no expected reaction outside the table' }
+    return [
+      ...M17_PLANTED.map((id) => line(`${id.split(':')[0]} ${LABEL[id.split(':')[0]]} (${id.split(':')[1].replace('|', ' / ')})`, !ids.has(id), 9)),
+      line('Nothing new broken: no other RSI finding, and raised ALT and herpes zoster are still in the table', kept && rf.every((f) => M17_PLANTED.includes(f.id)) && !ibFindings(p).some((f) => f.rule === 'PB-B05'), 10),
+    ]
+  }
   if (p.mission?.id !== 'M16') return null
   const ib = p.ib
   if (!ib) return [line('The IB exists', false, 100)]
@@ -179,6 +230,28 @@ export function gradeIbMission(p: Project, d: ProtocolData) {
   ]
 }
 
+// ---------- the expectedness drill ----------
+/** Ten serious and non-serious cases for VERDANT-1, judged against Ostrevia's RSI in force on each onset date. */
+export const DRILL_CASES: (SafetyCase & { id: string; story: string })[] = [
+  { id: 'X1', term: 'Alanine aminotransferase increased', serious: true, outcome: 'other', onset: '2026-03-14', beyond: 'none', frequencyAbove: false, story: 'ALT 6 × ULN at Week 8; admitted for investigation; resolved after stopping.' },
+  { id: 'X2', term: 'Hepatic failure', serious: true, outcome: 'fatal', onset: '2026-04-02', beyond: 'none', frequencyAbove: false, story: 'Rising ALT and bilirubin from Week 10, then liver failure; the participant died.' },
+  { id: 'X3', term: 'Herpes zoster', serious: true, outcome: 'other', onset: '2026-05-20', beyond: 'none', frequencyAbove: false, story: 'Shingles over two dermatomes needing intravenous aciclovir in hospital.' },
+  { id: 'X4', term: 'Upper respiratory tract infection', serious: true, outcome: 'other', onset: '2025-12-10', beyond: 'none', frequencyAbove: false, story: 'A severe upper respiratory infection with dehydration; admitted overnight.' },
+  { id: 'X5', term: 'Upper respiratory tract infection', serious: true, outcome: 'other', onset: '2026-03-02', beyond: 'none', frequencyAbove: false, story: 'The same picture in another participant, three months later.' },
+  { id: 'X6', term: 'Headache', serious: false, outcome: 'other', onset: '2026-02-11', beyond: 'none', frequencyAbove: false, story: 'Mild headache on Day 3, gone by Day 5; no treatment.' },
+  { id: 'X7', term: 'Alanine aminotransferase increased', serious: true, outcome: 'other', onset: '2026-06-01', beyond: 'none', frequencyAbove: true, story: 'ALT 5.5 × ULN, admitted; the blinded data review now shows raised ALT in 7% of participants, against "Common (3%)" in the RSI.' },
+  { id: 'X8', term: 'Alanine aminotransferase increased', serious: true, outcome: 'life-threatening', onset: '2026-04-18', beyond: 'none', frequencyAbove: false, story: 'ALT 25 × ULN with coagulopathy; intensive care; recovered.' },
+  { id: 'X9', term: 'Pneumonia', serious: true, outcome: 'other', onset: '2026-02-25', beyond: 'none', frequencyAbove: false, story: 'Lobar pneumonia treated in hospital.' },
+  { id: 'X10', term: 'Alanine aminotransferase increased', serious: true, outcome: 'other', onset: '2025-06-03', beyond: 'none', frequencyAbove: false, story: 'ALT 4 × ULN with admission, in an earlier phase 2 extension, before edition 3.' },
+]
+export type DrillAnswer = Record<string, Partial<Record<Region, Verdict>>>
+export const drillKey = (ib: Ib = hrpIb()) => Object.fromEntries(DRILL_CASES.map((c) => [c.id, Object.fromEntries((['EU', 'US', 'IN'] as Region[]).map((r) => [r, expectedness(ib, c, r)]))]))
+export function gradeDrill(a: DrillAnswer, ib: Ib = hrpIb()) {
+  const key = drillKey(ib); let right = 0, of = 0
+  for (const c of DRILL_CASES) for (const r of ['EU', 'US', 'IN'] as Region[]) { of++; if (a[c.id]?.[r] === key[c.id][r].verdict) right++ }
+  return { right, of, score: Math.round((100 * right) / of) }
+}
+
 export const IB_LESSONS: Lesson[] = [
   { id: 'ib1', title: 'IB 1: what an Investigator’s Brochure is for', sections: [],
     paras: [
@@ -193,5 +266,19 @@ export const IB_LESSONS: Lesson[] = [
       { q: 'A rat NOAEL is 30 mg/kg/day. What is the human equivalent dose (rat Km 6, human Km 37)?', options: ['About 4.9 mg/kg', '30 mg/kg', 'About 185 mg/kg'], answer: 0, why: 'HED = 30 × 6 / 37 ≈ 4.9 mg/kg: body surface area scaling divides the animal dose by about 6 for rats.' },
       { q: 'How should the IB compare a toxicology finding with the human dose?', options: ['By exposure (AUC or Cmax) or human equivalent dose', 'By mg/kg in both species', 'It need not compare them'], answer: 0, why: 'E6(R3) A.3.5 asks for comparisons by blood or tissue levels or human equivalent dose, not by mg/kg alone.' },
       { q: 'What does section 7 of a first-in-human IB say?', options: ['That no serious adverse reactions are considered expected yet', 'The adverse events seen in animals', 'Nothing: it is left out until there are human data'], answer: 0, why: 'With no human experience there are no expected serious adverse reactions; the section says so (CTR Q&A 7.15) and stays a separate section.' },
+    ] },
+  { id: 'ib2', title: 'IB 2: the reference safety information', sections: [],
+    paras: [
+      'The reference safety information (RSI) is the list of serious adverse reactions the sponsor considers expected. It exists for one job: deciding whether a serious suspected adverse reaction is unexpected, and so a SUSAR to be reported in an expedited way. ICH E6(R3) names it in A.1.2, and the EU Clinical Trials Regulation Q&A (chapter 7) gives the most detailed rules, which this app applies as the baseline everywhere.',
+      'Where: for a product with no marketing authorisation, a clearly separated section of the IB titled "Reference safety information", as a table. For an authorised product used within its authorisation, section 4.8 of the SmPC. The company core data sheet alone is not accepted. The cover letter of an application says where the RSI is.',
+      'What qualifies: only serious adverse reactions, meaning serious events the sponsor judges to be caused by the product, usually seen more than once. Non-serious reactions, events not judged related and single cases go in section 5.2 instead. A fatal or life-threatening reaction is never expected for a product with no authorisation, so each such case is reported as a SUSAR. Adding a reaction needs an updated benefit-risk statement. With no expected reactions, the section says so.',
+      'How: preferred terms from the current MedDRA version, never vague concepts such as "infections" or "arrhythmia"; one term per phenomenon, with synonyms only for the same thing; and a frequency for each, as a CIOMS category, or as the number of cases over the number exposed when few have been treated. "Unknown" is not a frequency.',
+      'Using it: a case is judged against the RSI in force on the date the reaction began, not the newest edition. A new RSI is in force only once it is approved (in the EU, as a substantial modification), and a SUSAR is never downgraded when a later RSI adds its term. A reaction that is listed can still be unexpected if the case is more specific or more severe, or (in the EU) if it now occurs more often than the RSI says. In the US, FDA looks at the IB as a whole and asks whether the event is listed at the specificity or severity seen (21 CFR 312.32(a)); a rise in the rate of a listed reaction is reported separately.',
+    ],
+    example: 'Ostrevia edition 3 lists upper respiratory tract infection, a non-serious reaction, and raised ALT with two serious cases. The checker flags the first (IB-R01) and keeps the second. A serious infection on 10 December 2025 is expected in the US (edition 3 took effect there on 15 November) but unexpected in the EU, where edition 3’s RSI was approved only on 20 January 2026 and edition 2 did not list it.',
+    quiz: [
+      { q: 'A serious reaction has been seen once in 180 participants. Does it go in the RSI?', options: ['Usually not: describe it in section 5.2', 'Yes, with the frequency 1 in 180', 'Only if it was fatal'], answer: 0, why: 'A serious reaction seen once usually does not make it expected (Q7.8); it is described elsewhere in the IB.' },
+      { q: 'A fatal reaction occurs with a product not yet authorised anywhere. Can it be listed as expected?', options: ['No: it is reported as a SUSAR', 'Yes, if the term is in the RSI', 'Yes, after a second case'], answer: 0, why: 'Fatal or life-threatening reactions are never expected for a product without an EU/EEA or ICH authorisation (Q7.8).' },
+      { q: 'Which RSI decides whether a SUSAR occurred?', options: ['The RSI in force when the reaction began', 'The newest edition of the IB', 'The RSI at the time of reporting'], answer: 0, why: 'Use the RSI in force when the reaction occurred; SUSARs are not downgraded after an update (Q7.21).' },
     ] },
 ]

@@ -7,8 +7,10 @@ import { BUNDLED_NC, NC_HEAD, NC_TYPES, ncTableRows, readNcRecords } from '../do
 import { E6_REF, IB_DOC_RULES, MARGIN_HEAD, REGION_NOTES, STAGES, TOX_HEADINGS, addLink, adrRows, blankFront, exposed, highestDose, ibDocFindings, ibHtml, ibMargins, marginRows, readStudyOutputs, refreshLinks, renderText, resolve, staleLinks, startingDose, summaryLength, WORDS_PER_PAGE, type LinkSource } from '../domain/ibdoc'
 import { download } from '../domain/store'
 import { Btn, Panel, Pill, Select, Table, Tabs, TextArea, inputCls } from './ui'
+import { RSI_RULES, PRODUCT_TYPES, REGIONS, candidates, dataFrequency, expectedness, rsiFile, rsiFindings, termData, usListed, type SafetyCase } from '../domain/rsi'
+import { IB_TERMS, TERMS_NOTE, findTerm } from '../domain/ibterms'
 
-type Tab = 'document' | 'nonclinical' | 'clinical' | 'checks' | 'output'
+type Tab = 'document' | 'nonclinical' | 'clinical' | 'rsi' | 'checks' | 'output'
 
 // The Investigator's Brochure of the product the protocol tests: the document (ICH E6(R3)
 // Appendix A), the nonclinical records and margins, the adverse reaction tables, the checks
@@ -30,17 +32,18 @@ export default function Brochure() {
       <p className="text-xs text-lab-text-muted">The library fills the title page and the sections its data can give (properties, nonclinical, human pharmacokinetics and safety, the highest dose so far and the expected adverse reactions), and loads the nonclinical records where the Drug Development Simulator has them. The summary, introduction and guidance for the investigator are yours to write.</p>
     </Panel>
   )
-  const doc = ibDocFindings(ib, d), fs = ibFindings(p!), ed = citedEdition(d)
+  const doc = [...ibDocFindings(ib, d), ...rsiFindings(ib, d)], fs = ibFindings(p!), ed = citedEdition(d)
   const all = [...fs, ...doc], high = all.filter((f) => f.severity === 'high').length
   return (
     <div className="space-y-4">
       <Panel title={`Investigator's Brochure: ${ib.front?.productName || PRODUCTS.find((x) => x.id === ib.productId)?.inn || ib.productId}, edition ${ib.edition}`} sub={`ICH E6(R3) Appendix A. The protocol ${ed ? `cites edition ${ed}` : 'cites no edition'} as the reference safety information.`}
         right={<div className="flex items-center gap-2"><Pill tone={high ? 'red' : all.length ? 'amber' : 'green'}>{all.length} finding{all.length === 1 ? '' : 's'}</Pill><Btn tone="grey" onClick={() => { if (window.confirm('Remove the IB from this project?')) act((pp) => { delete pp.ib }) }}>Remove the IB</Btn></div>}>
-        <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'document', label: 'Document' }, { id: 'nonclinical', label: `Nonclinical (${ib.nonclinical?.length ?? 0})` }, { id: 'clinical', label: `Clinical data (${ib.adr?.length ?? 0})` }, { id: 'checks', label: `Checks (${all.length})` }, { id: 'output', label: 'Output' }]} />
+        <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'document', label: 'Document' }, { id: 'nonclinical', label: `Nonclinical (${ib.nonclinical?.length ?? 0})` }, { id: 'clinical', label: `Clinical data (${ib.adr?.length ?? 0})` }, { id: 'rsi', label: `RSI (${ib.rsi.length})` }, { id: 'checks', label: `Checks (${all.length})` }, { id: 'output', label: 'Output' }]} />
       </Panel>
       {tab === 'document' && <DocumentTab ib={ib} setIb={setIb} />}
       {tab === 'nonclinical' && <NonclinicalTab ib={ib} setIb={setIb} />}
       {tab === 'clinical' && <ClinicalTab ib={ib} setIb={setIb} />}
+      {tab === 'rsi' && <RsiTab ib={ib} setIb={setIb} />}
       {tab === 'checks' && <ChecksTab />}
       {tab === 'output' && <OutputTab />}
     </div>
@@ -130,15 +133,7 @@ function DocumentTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
       {IB_SECTIONS.map((s) => (
         <div key={s.id} className="space-y-4">
           <SectionPanel ib={ib} setIb={setIb} id={s.id} num={s.num} title={s.title} guidance={s.guidance}>
-            {s.id === 'rsiIntro' && <>
-              <Table head={['Expected adverse reaction (preferred term)', 'System organ class', 'Frequency', 'Also written as', '']} rows={ib.rsi.map((t, i) => [
-                <input className={inputCls} aria-label="Term" value={t.term} onChange={(e) => setIb((x) => { x.rsi[i].term = e.target.value })} />,
-                <input className={inputCls} aria-label="System organ class" value={t.soc} onChange={(e) => setIb((x) => { x.rsi[i].soc = e.target.value })} />,
-                <input className={inputCls} aria-label="Frequency" value={t.frequency} onChange={(e) => setIb((x) => { x.rsi[i].frequency = e.target.value })} />,
-                <input className={inputCls} aria-label="Also written as" value={t.aka.join('; ')} onChange={(e) => setIb((x) => { x.rsi[i].aka = e.target.value.split(';').map((y) => y.trim()).filter(Boolean) })} />,
-                <Btn tone="red" className="px-2 py-0.5" onClick={() => setIb((x) => { x.rsi.splice(i, 1) })}>Remove</Btn>])} empty="No expected adverse reactions listed. With none, say so in the text above." />
-              <Btn tone="grey" onClick={() => setIb((x) => { x.rsi.push({ term: '', soc: '', frequency: '', aka: [] }) })}>Add an expected adverse reaction</Btn>
-            </>}
+            {s.id === 'rsiIntro' && <p className="text-xs text-lab-text-muted">The table itself ({ib.rsi.length} row{ib.rsi.length === 1 ? '' : 's'}) is edited on the RSI tab, with the candidate finder and the expectedness check.</p>}
           </SectionPanel>
           {s.id === 'tox' && TOX_HEADINGS.map((h) => <SectionPanel key={h.id} ib={ib} setIb={setIb} id={h.id} num={h.num} title={h.title} guidance={h.always ? 'Always expected: write it, or say why it has not been done.' : 'Write it when a study exists or the stage needs one (ICH M3(R2)).'} />)}
         </div>))}
@@ -211,7 +206,7 @@ function ClinicalTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
 function ChecksTab() {
   const { p, act } = useStore()
   const ib = p!.ib!, d = current(p!), dose = highestDose(d, ib.human?.unit ?? 'mg')
-  const fs = ibFindings(p!), doc = ibDocFindings(ib, d), stale = staleLinks(ib, dose)
+  const fs = ibFindings(p!), doc = ibDocFindings(ib, d), rf = rsiFindings(ib, d), stale = staleLinks(ib, dose)
   const list = (xs: typeof fs) => xs.length ? <ul className="space-y-1 text-sm">{xs.map((f) => <li key={f.id} className="flex gap-2"><Pill className="shrink-0" tone={f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'amber' : 'grey'}>{f.severity}</Pill><span className="font-mono text-xs whitespace-nowrap shrink-0">{f.rule}</span><span>{f.text} <span className="text-xs text-lab-text-muted">Fix: {f.fix}</span></span></li>)}</ul> : null
   return (
     <div className="space-y-4">
@@ -219,6 +214,10 @@ function ChecksTab() {
         right={stale.length > 0 && <Btn tone="amber" onClick={() => act((pp) => { refreshLinks(pp.ib!, dose) })}>Refresh {stale.length} linked number{stale.length === 1 ? '' : 's'}</Btn>}>
         {list(doc) ?? <p className="text-sm text-lab-cdsco">No document findings.</p>}
         <details className="text-xs"><summary className="cursor-pointer">The rules</summary><Table head={['Rule', 'Severity', 'Checks that']} rows={IB_DOC_RULES.map((r) => [r.id, r.severity, r.title])} /></details>
+      </Panel>
+      <Panel title={`The reference safety information: ${rf.length} finding${rf.length === 1 ? '' : 's'}`} sub="What qualifies for the RSI and how it is written (EU CTR Q&A chapter 7, the baseline in every region).">
+        {list(rf) ?? <p className="text-sm text-lab-cdsco">No RSI findings.</p>}
+        <details className="text-xs"><summary className="cursor-pointer">The rules</summary><Table head={['Rule', 'Severity', 'Source', 'Checks that']} rows={RSI_RULES.map((r) => [r.id, r.severity, r.source, r.title])} /></details>
       </Panel>
       <Panel title={`The IB against the protocol: ${fs.length} finding${fs.length === 1 ? '' : 's'}`} sub="The edition cited, the expected adverse reactions against the risks in 2.2.1, the doses against the highest dose given to humans, and completeness.">
         {list(fs) ?? <p className="text-sm text-lab-cdsco">The IB and the protocol agree.</p>}
@@ -244,5 +243,66 @@ function OutputTab() {
       </div>
       <iframe title="IB preview" className="w-full h-[36rem] rounded border border-lab-line bg-white" srcDoc={ibHtml(ib, d)} />
     </Panel>
+  )
+}
+
+function RsiTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
+  const { p } = useStore()
+  const d = current(p!), rf = rsiFindings(ib, d), cands = candidates(ib)
+  const blankCase: SafetyCase = { term: '', serious: true, outcome: 'other', onset: new Date().toISOString().slice(0, 10), beyond: 'none', frequencyAbove: false }
+  const [c, setC] = useState<SafetyCase>(blankCase)
+  const setRow = (i: number, fn: (r: Ib['rsi'][number]) => void) => setIb((x) => { fn(x.rsi[i]) })
+  const num = (v: string) => (v === '' ? undefined : Math.max(0, Number(v) || 0))
+  const us = c.term ? usListed(ib, c.term) : null
+  return (
+    <div className="space-y-4">
+      <datalist id="ib-terms">{IB_TERMS.filter((t) => !t.vague).map((t) => <option key={t.pt} value={t.pt} />)}</datalist>
+      <Panel title="Reference safety information" sub={`The expected serious adverse reactions, one row each: preferred term, system organ class, frequency, and the cases behind it. ${TERMS_NOTE}`}
+        right={<Pill tone={rf.some((f) => f.severity === 'high') ? 'red' : rf.length ? 'amber' : 'green'}>{rf.length} RSI finding{rf.length === 1 ? '' : 's'}</Pill>}>
+        <div className="flex flex-wrap items-end gap-3 text-sm">
+          <label className="text-lab-text-muted">Product type<Select value={ib.productType ?? 'small'} onChange={(e) => setIb((x) => { x.productType = e.target.value as Ib['productType'] })} options={PRODUCT_TYPES.map((t) => ({ value: t.id, label: t.label }))} /></label>
+          {(ib.productType === 'combination' || ib.productType === 'biosimilar') && <label className="text-lab-text-muted grow">{ib.productType === 'combination' ? 'How the RSI covers the combination (Q7.19)' : 'Why the originator’s RSI applies (Q7.20)'}<input className={inputCls} value={ib.rsiMethod ?? ''} onChange={(e) => setIb((x) => { x.rsiMethod = e.target.value })} /></label>}
+          {(['US', 'EU', 'IN'] as const).map((r) => <label key={r} className="text-lab-text-muted">In force from ({r === 'IN' ? 'India' : r})<input className={inputCls + ' w-36'} placeholder="YYYY-MM-DD" value={ib.effective?.[r] ?? ''} onChange={(e) => setIb((x) => { x.effective = { ...(x.effective ?? {}), [r]: e.target.value || undefined } })} /></label>)}
+        </div>
+        <Table head={['Preferred term', 'System organ class', 'Frequency', 'Serious cases', 'Exposed', 'Source and data cut', 'Seriousness note', 'New', 'Also written as', '']} rows={ib.rsi.map((t, i) => {
+          const data = t.term ? termData(ib, t.term) : null
+          return [
+            <input className={inputCls + ' min-w-40'} list="ib-terms" aria-label="Preferred term" value={t.term} onChange={(e) => setRow(i, (r) => { r.term = e.target.value; const f = findTerm(e.target.value); if (f && !r.soc) r.soc = f.soc })} />,
+            <input className={inputCls + ' min-w-32'} aria-label="System organ class" value={t.soc} onChange={(e) => setRow(i, (r) => { r.soc = e.target.value })} />,
+            <div className="space-y-0.5"><input className={inputCls + ' min-w-32'} aria-label="Frequency" value={t.frequency} onChange={(e) => setRow(i, (r) => { r.frequency = e.target.value })} />{data && dataFrequency(data) !== t.frequency && <button className="text-[11px] underline text-lab-fda" onClick={() => setRow(i, (r) => { r.frequency = dataFrequency(data); r.exposed = data.exposedN })}>Use the data: {dataFrequency(data)}</button>}</div>,
+            <input type="number" min={0} className={inputCls + ' w-16'} aria-label="Serious cases" value={t.seriousCases ?? ''} placeholder={data ? String(data.seriousRelated) : ''} onChange={(e) => setRow(i, (r) => { r.seriousCases = num(e.target.value) })} />,
+            <input type="number" min={0} className={inputCls + ' w-16'} aria-label="Exposed" value={t.exposed ?? ''} onChange={(e) => setRow(i, (r) => { r.exposed = num(e.target.value) })} />,
+            <input className={inputCls + ' min-w-28'} aria-label="Source and data cut" value={t.source ?? ''} onChange={(e) => setRow(i, (r) => { r.source = e.target.value })} />,
+            <input className={inputCls + ' min-w-28'} aria-label="Seriousness note" value={t.note ?? ''} onChange={(e) => setRow(i, (r) => { r.note = e.target.value })} />,
+            <input type="checkbox" aria-label={`${t.term} is new in this edition`} checked={!!t.added} onChange={(e) => setRow(i, (r) => { r.added = e.target.checked })} />,
+            <input className={inputCls + ' min-w-28'} aria-label="Also written as" value={t.aka.join('; ')} onChange={(e) => setRow(i, (r) => { r.aka = e.target.value.split(';').map((y) => y.trim()).filter(Boolean) })} />,
+            <Btn tone="red" className="px-2 py-0.5" onClick={() => setIb((x) => { x.rsi.splice(i, 1) })}>Remove</Btn>]
+        })} empty="No expected serious adverse reactions. With none, section 7 says so." />
+        <div className="flex flex-wrap gap-2">
+          <Btn tone="grey" onClick={() => setIb((x) => { x.rsi.push({ term: '', soc: '', frequency: '', aka: [] }) })}>Add a row</Btn>
+          <Btn tone="grey" onClick={() => download(`${(ib.front?.code || ib.productId).replace(/[^\w.-]+/g, '_')}-RSI-edition-${ib.edition}.json`, JSON.stringify(rsiFile(ib), null, 2))}>Download the RSI file (for the PV apps)</Btn>
+        </div>
+        {rf.length > 0 && <ul className="space-y-1 text-sm">{rf.map((f) => <li key={f.id} className="flex gap-2"><Pill className="shrink-0" tone={f.severity === 'high' ? 'red' : 'amber'}>{f.severity}</Pill><span className="font-mono text-xs whitespace-nowrap shrink-0">{f.rule}</span><span>{f.text} <span className="text-xs text-lab-text-muted">Fix: {f.fix}</span></span></li>)}</ul>}
+      </Panel>
+      <Panel title="Candidate finder" sub="Terms in the study data (the adverse reaction tables and serious adverse event listings on the Clinical data tab) that may qualify: serious, judged related, and seen more than once. The medical review decides; the finder explains.">
+        <Table head={['Term', 'Active', 'Placebo', 'Serious related', 'Frequency the data give', 'Verdict', '']} rows={cands.map((k) => [
+          k.term, `${k.data.activeN}/${k.data.exposedN} (${k.data.pct.toFixed(1)}%)`, k.data.placeboPct === null ? '' : `${k.data.placeboPct.toFixed(1)}%`, String(k.data.seriousRelated), k.frequency,
+          <span className="text-xs"><Pill tone={k.qualifies ? 'green' : 'grey'}>{k.qualifies ? 'may qualify' : 'does not'}</Pill> {k.why}</span>,
+          k.qualifies && !k.inRsi ? <Btn tone="grey" className="px-2 py-0.5" onClick={() => setIb((x) => { x.rsi.push({ term: k.term, soc: k.soc, frequency: k.frequency, aka: [], seriousCases: k.data.seriousRelated, exposed: k.data.exposedN, source: k.data.tables.join(', '), added: true }) })}>Add</Btn> : k.inRsi ? <Pill tone="purple">in the RSI</Pill> : null])} empty="No study data yet: import a study outputs file on the Clinical data tab." />
+      </Panel>
+      <Panel title="Expectedness check" sub="Judge a case against the RSI in force on the day the reaction began, by each region’s rules. The same rules travel in the RSI file to the pharmacovigilance apps.">
+        <div className="grid sm:grid-cols-3 gap-2 text-sm">
+          <label className="text-lab-text-muted">Term<input className={inputCls} list="ib-terms" value={c.term} onChange={(e) => setC({ ...c, term: e.target.value })} /></label>
+          <label className="text-lab-text-muted">Onset date<input className={inputCls} value={c.onset} onChange={(e) => setC({ ...c, onset: e.target.value })} /></label>
+          <label className="text-lab-text-muted">Serious<Select value={c.serious ? 'yes' : 'no'} onChange={(e) => setC({ ...c, serious: e.target.value === 'yes' })} options={[{ value: 'yes', label: 'Serious' }, { value: 'no', label: 'Not serious' }]} /></label>
+          <label className="text-lab-text-muted">Outcome<Select value={c.outcome} onChange={(e) => setC({ ...c, outcome: e.target.value as SafetyCase['outcome'] })} options={[{ value: 'other', label: 'Neither fatal nor life-threatening' }, { value: 'life-threatening', label: 'Life-threatening' }, { value: 'fatal', label: 'Fatal' }]} /></label>
+          <label className="text-lab-text-muted">Compared with the listed term<Select value={c.beyond} onChange={(e) => setC({ ...c, beyond: e.target.value as SafetyCase['beyond'] })} options={[{ value: 'none', label: 'Within it' }, { value: 'specificity', label: 'More specific' }, { value: 'severity', label: 'More severe' }]} /></label>
+          <label className="flex items-center gap-2 text-lab-text-muted"><input type="checkbox" checked={c.frequencyAbove} onChange={(e) => setC({ ...c, frequencyAbove: e.target.checked })} />Now more frequent than the RSI says</label>
+        </div>
+        {c.term && <Table head={['Region', 'Verdict', 'RSI used', 'Why']} rows={REGIONS.map((r) => { const j = expectedness(ib, c, r.id); return [r.label, <Pill tone={j.verdict === 'unexpected' ? 'red' : j.verdict === 'expected' ? 'green' : 'grey'}>{j.verdict === 'not-susar' ? 'not a SUSAR question' : j.verdict}</Pill>, j.edition ? `edition ${j.edition}` : 'none', j.why] })} />}
+        {us && <p className="text-xs text-lab-text-muted">US view: FDA reads the IB as a whole. "{c.term}" is {us.inTable ? '' : 'not '}in the RSI table{us.where.length ? ` and is mentioned in ${us.where.join(', ')}` : ''}. A class effect named in the IB but not seen with this drug is still unexpected (312.32(a)).</p>}
+        {(ib.rsiHistory ?? []).length > 0 && <p className="text-xs text-lab-text-muted">Earlier RSIs: {ib.rsiHistory!.map((v) => `edition ${v.edition} (${v.terms.map((t) => t.term).join(', ') || 'none'}; from ${Object.entries(v.effective).map(([k, x]) => `${k} ${x}`).join(', ')})`).join('; ')}.</p>}
+      </Panel>
+    </div>
   )
 }

@@ -9,7 +9,18 @@ import { PRODUCTS, type LibraryProduct } from './examples'
 import { BUNDLED_NC, type NcStudy, type HumanExposure } from './nonclinical'
 import type { IbFront, AdrTable, LinkedField, IbRef, IbStage } from './ibdoc'
 
-export interface RsiTerm { term: string; soc: string; frequency: string; aka: string[] }
+export interface RsiTerm {
+  term: string; soc: string; frequency: string; aka: string[]
+  // Phase IB-B: the evidence behind each row (all optional for saved projects)
+  seriousCases?: number                // serious cases judged related
+  exposed?: number                     // participants exposed, for counts at low exposure
+  source?: string                      // study and data cut the frequency comes from
+  note?: string                        // seriousness note, e.g. "including 1 fatal case"
+  added?: boolean                      // new in this edition
+}
+export type ProductType = 'small' | 'biologic' | 'vaccine' | 'atmp' | 'biosimilar' | 'combination'
+/** The RSI of an edition and the date it took effect in each region (approved, not written). */
+export interface RsiVersion { edition: number; effective: { US?: string; EU?: string; IN?: string }; terms: RsiTerm[] }
 export interface Ib {
   productId: string; edition: number; date: string
   sections: Record<string, string>
@@ -24,6 +35,11 @@ export interface Ib {
   adr?: AdrTable[]                     // adverse reaction tables built from study outputs
   links?: LinkedField[]                // numbers inserted from their source
   refs?: IbRef[]                       // literature list per section (fictional)
+  // Phase IB-B: the reference safety information
+  productType?: ProductType
+  rsiMethod?: string                   // combinations and biosimilars: how the RSI was built (Q7.19, Q7.20)
+  effective?: { US?: string; EU?: string; IN?: string }   // when this edition's RSI took effect
+  rsiHistory?: RsiVersion[]            // earlier editions' RSIs, for the RSI in force on a date
 }
 export interface IbSection { id: string; num: string; title: string; required: boolean; guidance: string }
 export const IB_SECTIONS: IbSection[] = [
@@ -125,6 +141,11 @@ export function hrpIb(): Ib {
     { id: 'LF-2', label: 'Dog NOAEL margin by AUC (HRP-NC-T12)', source: { kind: 'nc', study: 'HRP-NC-T12', field: 'aucMargin' }, value: '13' },
     { id: 'LF-3', label: 'Participants on lumiravostat in HRP-201', source: { kind: 'exposed', table: 'HRP-201-T14.3.1' }, value: '180' },
   ]
+  ib.productType = 'small'
+  // The RSI as written: upper respiratory tract infection stays in it (decision 3), so IB-R01 flags it.
+  ib.rsi = ib.rsi.map((t) => t.term === 'Alanine aminotransferase increased' ? { ...t, seriousCases: 2, exposed: 180, source: 'HRP-201, data cut 2025-09-30', note: '2 cases of ALT above 5 × ULN led to hospital admission for investigation; both resolved' } : { ...t, exposed: 180, source: 'HRP-201, data cut 2025-09-30' })
+  ib.effective = { US: '2025-11-15', EU: '2026-01-20', IN: '2026-02-10' }
+  ib.rsiHistory = [{ edition: 2, effective: { US: '2024-11-20', EU: '2025-01-28', IN: '2025-02-14' }, terms: [{ term: 'Alanine aminotransferase increased', soc: 'Investigations', frequency: 'Common (2 of 64)', aka: ['ALT increased'], seriousCases: 2, exposed: 64, source: 'HRP-102 and HRP-103' }] }]
   ib.refs = [
     { id: 'R1', section: 'pharm', text: 'Okafor-Lind T, Ruiz P. STRK1 signalling in keratinocyte inflammation. J Fict Dermatol Res. 2022;14:211-9 (fictional).' },
     { id: 'R2', section: 'tox-repro', text: 'Halcyon Ridge study report HRP-NC-R01: embryo-fetal development study of HRP-4417 in rats. 2024 (fictional).' },
