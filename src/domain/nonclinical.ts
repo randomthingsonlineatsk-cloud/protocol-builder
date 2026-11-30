@@ -59,13 +59,14 @@ export interface Margins { rows: MarginRow[]; mrsd: number | null; mostSensitive
  * human exposure's reference dose when there is no protocol). AUC and Cmax are scaled linearly
  * from the reference dose, which the note says.
  */
-export function margins(studies: NcStudy[], human: HumanExposure | null, protocolDose: number | null): Margins {
+export function margins(studies: NcStudy[], human: HumanExposure | null, protocolDose: number | null, protein = false): Margins {
   const against = protocolDose ?? human?.dose ?? null
   const scale = human && against ? against / human.dose : 1
   const rows: MarginRow[] = []
   for (const s of studies) {
     if (s.status !== 'complete' || s.noael === null || !['single', 'repeat', 'repro'].includes(s.type)) continue
-    const h = hed(s.noael, s.species)
+    // Proteins above 100 kDa scale by body weight, not body surface area (FDA 2005, section V.B)
+    const h = protein ? (KM[s.species.toLowerCase()] ? s.noael : null) : hed(s.noael, s.species)
     if (h === null) continue
     const hedMg = h * HUMAN_KG
     const auc = human?.auc ? human.auc * scale : null, cmax = human?.cmax ? human.cmax * scale : null
@@ -79,7 +80,7 @@ export function margins(studies: NcStudy[], human: HumanExposure | null, protoco
   const pool = general.length ? general : rows
   const low = pool.slice().sort((a, b) => a.hedMg - b.hedMg)[0]
   return { rows, mrsd: low ? r1(low.hedMg / SAFETY_FACTOR) : null, mostSensitive: low ? `${low.species} (${low.study})` : null, against,
-    note: human?.auc ? `Human AUC and Cmax from ${human.basis} at ${human.dose} ${human.unit}${scale !== 1 ? `, scaled linearly to ${against} ${human.unit}` : ''}.` : 'No human exposure yet: margins by human equivalent dose only.' }
+    note: (protein ? 'A protein: human equivalent dose by body weight (mg/kg), not body surface area. ' : '') + (human?.auc ? `Human AUC and Cmax from ${human.basis} at ${human.dose} ${human.unit}${scale !== 1 ? `, scaled linearly to ${against} ${human.unit}` : ''}.` : 'No human exposure yet: margins by human equivalent dose only.') }
 }
 
 /** Reads a nonclinical records file. */
@@ -129,7 +130,14 @@ export const TIRELOVANT_NC: NcRecords = { format: 'protocol-builder/nonclinical-
   S({ id: 'TLV-NC-R01', type: 'repro', title: 'Embryo-fetal development (rat and rabbit)', species: 'rat and rabbit', status: 'planned', doses: [], interval: '', route: '', duration: '', result: 'Planned before trials that enrol women of childbearing potential (ICH M3(R2)).' }),
 ] }
 
-export const BUNDLED_NC: Record<string, NcRecords> = { lumiravostat: LUMIRAVOSTAT_NC, tirelovant: TIRELOVANT_NC }
+/** Vexalumab (VXL-31): a biological, cynomolgus monkey the only relevant species (ICH S6(R1)). */
+export const VEXALUMAB_NC: NcRecords = { format: 'protocol-builder/nonclinical-records', schema: 1, productId: 'vexalumab', source: 'Vexalumab nonclinical study reports (Tessaly Biologics, fictional)', studies: [
+  S({ id: 'VXL-NC-P01', type: 'primarypharm', title: 'ST2 binding, IL-33 blockade and species cross-reactivity', species: 'in vitro', glp: false, route: 'in vitro', interval: '', unit: '', duration: '', result: 'KD 40 pM (human) and 55 pM (cynomolgus); no binding to rat or mouse ST2.' }),
+  S({ id: 'VXL-NC-O01', type: 'other', title: 'Tissue cross-reactivity on human and cynomolgus tissues', species: 'in vitro', route: 'in vitro', interval: '', unit: '', duration: '', result: 'Expected membrane staining of mast cells and lymphocytes only.' }),
+  S({ id: 'VXL-NC-T11', type: 'repeat', title: '4-week subcutaneous toxicity in cynomolgus monkeys with 8-week recovery', species: 'cynomolgus monkey', perGroup: '3M + 3F (recovery 2M + 2F)', doses: [10, 30, 100], unit: 'mg/kg/week', interval: 'once weekly', route: 'subcutaneous', duration: '4 weeks', recovery: '8 weeks', noael: 100, noaelAuc: 9800000, result: 'No adverse findings up to 100 mg/kg/week; injection-site inflammation, minimal and reversible.' }),
+] }
+
+export const BUNDLED_NC: Record<string, NcRecords> = { lumiravostat: LUMIRAVOSTAT_NC, tirelovant: TIRELOVANT_NC, vexalumab: VEXALUMAB_NC }
 
 /** The E6(R3) nonclinical table for a set of studies. */
 export function ncTableRows(studies: NcStudy[]): string[][] {

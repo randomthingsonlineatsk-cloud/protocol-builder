@@ -159,7 +159,7 @@ const inv = (d: ProtocolData | null | undefined, unit: string) => (d?.interventi
 export const highestDose = (d?: ProtocolData | null, unit = 'mg') => { const v = inv(d, unit); return v.length ? Math.max(...v) : null }
 export const startingDose = (d?: ProtocolData | null, unit = 'mg') => { const v = inv(d, unit); return v.length ? Math.min(...v) : null }
 
-export function ibMargins(ib: Ib, d?: ProtocolData | null): Margins { return margins(ib.nonclinical ?? [], ib.human ?? null, highestDose(d, ib.human?.unit ?? 'mg')) }
+export function ibMargins(ib: Ib, d?: ProtocolData | null): Margins { return margins(ib.nonclinical ?? [], ib.human ?? null, highestDose(d, ib.human?.unit ?? 'mg'), ['biologic', 'biosimilar'].includes(ib.productType ?? '')) }
 
 // ---------- summary length ----------
 export const WORDS_PER_PAGE = 450
@@ -220,7 +220,8 @@ export function ibDocFindings(ib: Ib, d?: ProtocolData | null): Finding[] {
       if (!known.some((k) => Math.abs(k - v) <= Math.max(0.6, 0.15 * k))) add('IB-C03', `stated-${v}`, ['IB 4.3'], `The IB says "${mm[0].trim()}"; the margins recomputed from the records are ${[...new Set(known.map((k) => `${k}`))].join(', ')}.`, 'Correct the multiple from the margins table, or insert it as a linked number.')
     }
     const start = startingDose(d, ib.human?.unit ?? 'mg')
-    if (ib.stage === 'fih' && m.mrsd !== null && start !== null && start > m.mrsd) add('IB-C03', 'start', ['IB 6', 'protocol 6.1'], `The protocol starts at ${start} mg; the maximum recommended starting dose is ${m.mrsd} mg (the NOAEL of the most sensitive species, ${m.mostSensitive}, as a human equivalent dose for 60 kg, divided by 10).`, 'Lower the starting dose to the MRSD or below, or justify a different safety factor in the IB guidance and the protocol.')
+    if (ib.stage === 'fih' && ib.mabel && start !== null && start > ib.mabel.dose) add('IB-C03', 'mabel', ['IB 6', 'protocol 6.1'], `The protocol starts at ${start} ${ib.mabel.unit}; the minimal anticipated biological effect level is ${ib.mabel.dose} ${ib.mabel.unit} (${ib.mabel.basis}).`, 'For a biological with agonist or immune activity, start at or below the MABEL (EMA first-in-human guideline, 2017).')
+    else if (ib.stage === 'fih' && m.mrsd !== null && start !== null && start > m.mrsd) add('IB-C03', 'start', ['IB 6', 'protocol 6.1'], `The protocol starts at ${start} mg; the maximum recommended starting dose is ${m.mrsd} mg (the NOAEL of the most sensitive species, ${m.mostSensitive}, as a human equivalent dose for 60 kg, divided by 10).`, 'Lower the starting dose to the MRSD or below, or justify a different safety factor in the IB guidance and the protocol.')
   }
   return out
 }

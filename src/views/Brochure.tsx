@@ -10,8 +10,9 @@ import { Btn, Panel, Pill, Select, Table, Tabs, TextArea, inputCls } from './ui'
 import { RSI_RULES, PRODUCT_TYPES, REGIONS, candidates, dataFrequency, expectedness, rsiFile, rsiFindings, termData, usListed, type SafetyCase } from '../domain/rsi'
 import { IB_TERMS, TERMS_NOTE, findTerm } from '../domain/ibterms'
 import { C_RULES, consistencyFindings } from '../domain/consistency'
+import { V_RULES, PRODUCT_PROMPTS, versionFindings, annualCycle, startEdition, releaseEdition, previous, changedSections, sectionLabel, trackedSection, trackedHtml, classifyRsiChange, addendumRoute, differsFromLicence, type IbAddendum } from '../domain/ibversions'
 
-type Tab = 'document' | 'nonclinical' | 'clinical' | 'rsi' | 'checks' | 'output'
+type Tab = 'document' | 'nonclinical' | 'clinical' | 'rsi' | 'versions' | 'checks' | 'output'
 
 // The Investigator's Brochure of the product the protocol tests: the document (ICH E6(R3)
 // Appendix A), the nonclinical records and margins, the adverse reaction tables, the checks
@@ -33,18 +34,19 @@ export default function Brochure() {
       <p className="text-xs text-lab-text-muted">The library fills the title page and the sections its data can give (properties, nonclinical, human pharmacokinetics and safety, the highest dose so far and the expected adverse reactions), and loads the nonclinical records where the Drug Development Simulator has them. The summary, introduction and guidance for the investigator are yours to write.</p>
     </Panel>
   )
-  const doc = [...ibDocFindings(ib, d), ...rsiFindings(ib, d), ...consistencyFindings(ib, d)], fs = ibFindings(p!), ed = citedEdition(d)
+  const doc = [...ibDocFindings(ib, d), ...rsiFindings(ib, d), ...consistencyFindings(ib, d), ...versionFindings(ib, d)], fs = ibFindings(p!), ed = citedEdition(d)
   const all = [...fs, ...doc], high = all.filter((f) => f.severity === 'high').length
   return (
     <div className="space-y-4">
       <Panel title={`Investigator's Brochure: ${ib.front?.productName || PRODUCTS.find((x) => x.id === ib.productId)?.inn || ib.productId}, edition ${ib.edition}`} sub={`ICH E6(R3) Appendix A. The protocol ${ed ? `cites edition ${ed}` : 'cites no edition'} as the reference safety information.`}
         right={<div className="flex items-center gap-2"><Pill tone={high ? 'red' : all.length ? 'amber' : 'green'}>{all.length} finding{all.length === 1 ? '' : 's'}</Pill><Btn tone="grey" onClick={() => { if (window.confirm('Remove the IB from this project?')) act((pp) => { delete pp.ib }) }}>Remove the IB</Btn></div>}>
-        <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'document', label: 'Document' }, { id: 'nonclinical', label: `Nonclinical (${ib.nonclinical?.length ?? 0})` }, { id: 'clinical', label: `Clinical data (${ib.adr?.length ?? 0})` }, { id: 'rsi', label: `RSI (${ib.rsi.length})` }, { id: 'checks', label: `Checks (${all.length})` }, { id: 'output', label: 'Output' }]} />
+        <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'document', label: 'Document' }, { id: 'nonclinical', label: `Nonclinical (${ib.nonclinical?.length ?? 0})` }, { id: 'clinical', label: `Clinical data (${ib.adr?.length ?? 0})` }, { id: 'rsi', label: `RSI (${ib.rsi.length})` }, { id: 'versions', label: 'Versions' }, { id: 'checks', label: `Checks (${all.length})` }, { id: 'output', label: 'Output' }]} />
       </Panel>
       {tab === 'document' && <DocumentTab ib={ib} setIb={setIb} />}
       {tab === 'nonclinical' && <NonclinicalTab ib={ib} setIb={setIb} />}
       {tab === 'clinical' && <ClinicalTab ib={ib} setIb={setIb} />}
       {tab === 'rsi' && <RsiTab ib={ib} setIb={setIb} />}
+      {tab === 'versions' && <VersionsTab ib={ib} setIb={setIb} />}
       {tab === 'checks' && <ChecksTab />}
       {tab === 'output' && <OutputTab />}
     </div>
@@ -131,6 +133,10 @@ function DocumentTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
   return (
     <div className="space-y-4">
       <FrontMatter ib={ib} setIb={setIb} />
+      {(PRODUCT_PROMPTS[ib.productType ?? 'small'] ?? []).length > 0 && <Panel title={`What a ${ib.productType} IB adds`} sub="Prompts for the product type (set on the RSI tab). Each turns green once the IB covers it.">
+        <ul className="text-sm space-y-1">{PRODUCT_PROMPTS[ib.productType ?? 'small'].map((pr) => { const ok = pr.words.test(Object.values(ib.sections).join(' ')); return <li key={pr.topic} className="flex gap-2"><Pill tone={ok ? 'green' : 'amber'}>{ok ? 'covered' : 'missing'}</Pill><span>{pr.topic} <span className="text-xs text-lab-text-muted">(section {pr.where})</span></span></li> })}</ul>
+        {ib.productType === 'biologic' && <div className="flex flex-wrap items-end gap-2 text-sm"><label className="text-lab-text-muted">MABEL<input type="number" min={0} step="any" className={inputCls + ' w-24'} value={ib.mabel?.dose ?? ''} onChange={(e) => setIb((x) => { x.mabel = { dose: Number(e.target.value) || 0, unit: x.mabel?.unit ?? 'mg', basis: x.mabel?.basis ?? '' } })} /></label><label className="text-lab-text-muted grow">Basis<input className={inputCls} value={ib.mabel?.basis ?? ''} onChange={(e) => setIb((x) => { x.mabel = { dose: x.mabel?.dose ?? 0, unit: x.mabel?.unit ?? 'mg', basis: e.target.value } })} /></label></div>}
+      </Panel>}
       {IB_SECTIONS.map((s) => (
         <div key={s.id} className="space-y-4">
           <SectionPanel ib={ib} setIb={setIb} id={s.id} num={s.num} title={s.title} guidance={s.guidance}>
@@ -208,7 +214,7 @@ function ClinicalTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
 function ChecksTab() {
   const { p, act } = useStore()
   const ib = p!.ib!, d = current(p!), dose = highestDose(d, ib.human?.unit ?? 'mg')
-  const fs = ibFindings(p!), doc = ibDocFindings(ib, d), rf = rsiFindings(ib, d), cf = consistencyFindings(ib, d), stale = staleLinks(ib, dose)
+  const fs = ibFindings(p!), doc = ibDocFindings(ib, d), rf = rsiFindings(ib, d), cf = consistencyFindings(ib, d), vf = versionFindings(ib, d), stale = staleLinks(ib, dose)
   const list = (xs: typeof fs) => xs.length ? <ul className="space-y-1 text-sm">{xs.map((f) => <li key={f.id} className="flex gap-2"><Pill className="shrink-0" tone={f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'amber' : 'grey'}>{f.severity}</Pill><span className="font-mono text-xs whitespace-nowrap shrink-0">{f.rule}</span><span>{f.text} <span className="text-xs text-lab-text-muted">Fix: {f.fix}</span></span></li>)}</ul> : null
   return (
     <div className="space-y-4">
@@ -216,6 +222,10 @@ function ChecksTab() {
         right={stale.length > 0 && <Btn tone="amber" onClick={() => act((pp) => { refreshLinks(pp.ib!, dose) })}>Refresh {stale.length} linked number{stale.length === 1 ? '' : 's'}</Btn>}>
         {list(doc) ?? <p className="text-sm text-lab-cdsco">No document findings.</p>}
         <details className="text-xs"><summary className="cursor-pointer">The rules</summary><Table head={['Rule', 'Severity', 'Checks that']} rows={IB_DOC_RULES.map((r) => [r.id, r.severity, r.title])} /></details>
+      </Panel>
+      <Panel title={`Keeping the IB current: ${vf.length} finding${vf.length === 1 ? '' : 's'}`} sub="The annual review, the summary of changes, the RSI change and when it applies, distribution, addenda, the authorised-product variant and the product-type topics.">
+        {list(vf) ?? <p className="text-sm text-lab-cdsco">No version findings.</p>}
+        <details className="text-xs"><summary className="cursor-pointer">The rules</summary><Table head={['Rule', 'Severity', 'Checks that']} rows={V_RULES.map((r) => [r.id, r.severity, r.title])} /></details>
       </Panel>
       <Panel title={`The IB against its data and the protocol: ${cf.length} finding${cf.length === 1 ? '' : 's'}`} sub="Every NOAEL, study, PK value, adverse reaction percentage and highest dose in the text against the records and study tables; the protocol's doses, population and monitoring against the IB; and every expected reaction in the guidance. IB-C03, the margins, is with the document checks.">
         {list(cf) ?? <p className="text-sm text-lab-cdsco">The IB agrees with its data and with the protocol.</p>}
@@ -308,6 +318,96 @@ function RsiTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
         {c.term && <Table head={['Region', 'Verdict', 'RSI used', 'Why']} rows={REGIONS.map((r) => { const j = expectedness(ib, c, r.id); return [r.label, <Pill tone={j.verdict === 'unexpected' ? 'red' : j.verdict === 'expected' ? 'green' : 'grey'}>{j.verdict === 'not-susar' ? 'not a SUSAR question' : j.verdict}</Pill>, j.edition ? `edition ${j.edition}` : 'none', j.why] })} />}
         {us && <p className="text-xs text-lab-text-muted">US view: FDA reads the IB as a whole. "{c.term}" is {us.inTable ? '' : 'not '}in the RSI table{us.where.length ? ` and is mentioned in ${us.where.join(', ')}` : ''}. A class effect named in the IB but not seen with this drug is still unexpected (312.32(a)).</p>}
         {(ib.rsiHistory ?? []).length > 0 && <p className="text-xs text-lab-text-muted">Earlier RSIs: {ib.rsiHistory!.map((v) => `edition ${v.edition} (${v.terms.map((t) => t.term).join(', ') || 'none'}; from ${Object.entries(v.effective).map(([k, x]) => `${k} ${x}`).join(', ')})`).join('; ')}.</p>}
+      </Panel>
+    </div>
+  )
+}
+
+function VersionsTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
+  const { p } = useStore()
+  const d = current(p!), today = new Date().toISOString().slice(0, 10)
+  const [rel, setRel] = useState(today), [err, setErr] = useState('')
+  const cyc = annualCycle(ib, today), prev = previous(ib), changed = changedSections(ib), rc = prev ? classifyRsiChange(prev.rsi, ib.rsi) : null
+  const [show, setShow] = useState<string | null>(null)
+  const blankAdd = (): IbAddendum => ({ id: `A${(ib.addenda ?? []).length + 1}`, date: '', aware: '', sections: {}, reason: '', urgency: 'urgent', usmNotified: '', trials: [], dilSent: '', foldedInto: null })
+  const setA = (i: number, fn: (a: IbAddendum) => void) => setIb((x) => { fn(x.addenda![i]) })
+  const D = (k: string, v: string, on: (v: string) => void, ph = 'YYYY-MM-DD') => <label className="text-lab-text-muted">{k}<input className={inputCls + ' w-36'} placeholder={ph} value={v} onChange={(e) => on(e.target.value)} /></label>
+  return (
+    <div className="space-y-4">
+      <Panel title="Annual cycle" sub="From the development international birth date (the first authorisation of a trial anywhere): each reporting year ends at the data lock point, the annual safety report is due 60 days later (CTCG addendum item 6), and the IB is reviewed at least once a year (E6(R3)).">
+        <div className="flex flex-wrap items-end gap-2 text-sm">{D('Development international birth date', ib.dibd ?? '', (v) => setIb((x) => { x.dibd = v || undefined }))}
+          <Btn tone="grey" onClick={() => setIb((x) => { x.reviews = [...(x.reviews ?? []), { date: today, outcome: 'Reviewed: no new edition needed' }] })}>Record a review with no change today</Btn></div>
+        <Table head={['Year', 'From', 'Data lock point', 'Annual report due', 'IB reviewed', '']} rows={cyc.map((y) => [String(y.year), y.start, y.dlp, y.asrDue, y.review ?? '', <Pill tone={y.status === 'done' ? 'green' : y.status === 'overdue' ? 'red' : y.status === 'due' ? 'amber' : 'grey'}>{y.status}</Pill>])} empty="Set the development international birth date to see the calendar." />
+      </Panel>
+      <Panel title={`Edition ${ib.edition}${ib.date ? `, released ${ib.date}` : ' (draft)'}`} sub={prev ? `Replaces edition ${prev.edition} (${prev.date}). ${changed.length} section${changed.length === 1 ? '' : 's'} changed.` : 'No earlier edition is held in the app.'}>
+        <div className="flex flex-wrap items-end gap-2 text-sm">
+          {!ib.date ? <>{D('Release date', rel, setRel)}<Btn onClick={() => setIb((x) => releaseEdition(x, rel))}>Release edition {ib.edition}</Btn></>
+            : <Btn onClick={() => { try { setIb((x) => startEdition(x)); setErr('') } catch (e) { setErr((e as Error).message) } }}>Start edition {ib.edition + 1}</Btn>}
+          <span className="text-xs text-lab-text-muted">Starting a new edition freezes this one, keeps its RSI with its dates for the expectedness check, and clears the summary of changes.</span>
+        </div>
+        {err && <p className="text-xs text-lab-red">{err}</p>}
+        {(ib.editions ?? []).length > 0 && <p className="text-xs text-lab-text-muted">Frozen editions: {ib.editions!.map((e) => `${e.edition} (${e.date || 'no date'}, cut-off ${e.dataCutoff || 'none'})`).join('; ')}.</p>}
+      </Panel>
+      {prev && <Panel title="Summary of changes" sub="Every change by section, with its reason. Required for a new edition (IB-V02).">
+        <Table head={['Section', 'Change', 'Reason', '']} rows={(ib.changes ?? []).map((c, i) => [
+          <Select aria-label="Section" value={c.section} onChange={(e) => setIb((x) => { x.changes![i].section = e.target.value })} options={[...new Set([...changed, c.section])].map((id) => ({ value: id, label: sectionLabel(id) }))} />,
+          <input className={inputCls + ' min-w-48'} aria-label="Change" value={c.change} onChange={(e) => setIb((x) => { x.changes![i].change = e.target.value })} />,
+          <input className={inputCls + ' min-w-48'} aria-label="Reason" value={c.reason} onChange={(e) => setIb((x) => { x.changes![i].reason = e.target.value })} />,
+          <Btn tone="red" className="px-2 py-0.5" onClick={() => setIb((x) => { x.changes!.splice(i, 1) })}>Remove</Btn>])} empty="No changes listed yet." />
+        <div className="flex flex-wrap gap-2"><Btn tone="grey" onClick={() => setIb((x) => { x.changes ??= []; for (const id of changedSections(x)) if (!x.changes.some((c) => c.section === id)) x.changes.push({ section: id, change: '', reason: '' }) })}>Add a row for each changed section</Btn>
+          <Btn tone="grey" onClick={() => download(`IB-edition-${prev.edition}-to-${ib.edition}-tracked.html`, trackedHtml(ib), 'text/html')}>Download the tracked-changes copy</Btn></div>
+        {changed.filter((id) => id !== 'rsi').length > 0 && <div className="text-xs space-y-1"><p className="text-lab-text-muted">Tracked changes by section:</p><div className="flex flex-wrap gap-1">{changed.filter((id) => id !== 'rsi').map((id) => <Btn key={id} tone={show === id ? 'blue' : 'grey'} className="px-2 py-0.5" onClick={() => setShow(show === id ? null : id)}>{sectionLabel(id)}</Btn>)}</div>
+          {show && <p className="rounded border border-lab-line p-2 text-sm leading-relaxed">{trackedSection(ib, show).map((sg, i) => sg.t === '=' ? <span key={i}>{sg.s}</span> : sg.t === '-' ? <del key={i} className="text-lab-red">{sg.s}</del> : <ins key={i} className="text-lab-cdsco no-underline bg-lab-cdsco-soft/40">{sg.s}</ins>)}</p>}</div>}
+      </Panel>}
+      {rc && rc.changes.length > 0 && <Panel title="The RSI change and what to file" sub={`Against edition ${prev!.edition} (Q7.16). ${rc.substantial ? 'Substantial: a term added or removed, or a frequency changing category.' : 'Not substantial for the RSI: format or exposure within the category.'} Classify it in the protocol's amendment (Versions and amendments) as "${rc.substantial ? 'Changes the reference safety information' : 'Updates the IB without changing the RSI'}".`}>
+        <ul className="text-sm list-disc pl-5">{rc.changes.map((c) => <li key={c.text}>{c.text}</li>)}</ul>
+        <Table head={['Region', 'What to file']} rows={(['US', 'EU', 'IN'] as const).map((r) => [r === 'IN' ? 'India' : r, rc.file[r].text])} />
+      </Panel>}
+      <Panel title="Distribution log" sub="Each edition and addendum, to each investigator and ethics committee, with the dates sent and acknowledged (US 312.55; IB-V04).">
+        <Table head={['Edition', 'Addendum', 'Recipient', 'Role', 'Site', 'Sent', 'Acknowledged', '']} rows={(ib.distribution ?? []).map((x, i) => {
+          const set = (fn: (y: NonNullable<Ib['distribution']>[number]) => void) => setIb((z) => { fn(z.distribution![i]) })
+          return [<input type="number" className={inputCls + ' w-16'} aria-label="Edition" value={x.edition} onChange={(e) => set((y) => { y.edition = Number(e.target.value) || 1 })} />,
+            <input className={inputCls + ' w-16'} aria-label="Addendum" value={x.addendum ?? ''} onChange={(e) => set((y) => { y.addendum = e.target.value || undefined })} />,
+            <input className={inputCls + ' min-w-36'} aria-label="Recipient" value={x.recipient} onChange={(e) => set((y) => { y.recipient = e.target.value })} />,
+            <Select aria-label="Role" value={x.role} onChange={(e) => set((y) => { y.role = e.target.value as typeof y.role })} options={['investigator', 'ethics committee', 'regulator'].map((v) => ({ value: v, label: v }))} />,
+            <input className={inputCls + ' min-w-28'} aria-label="Site" value={x.site} onChange={(e) => set((y) => { y.site = e.target.value })} />,
+            <input className={inputCls + ' w-28'} aria-label="Sent" value={x.sent} onChange={(e) => set((y) => { y.sent = e.target.value })} />,
+            <input className={inputCls + ' w-28'} aria-label="Acknowledged" value={x.acknowledged} onChange={(e) => set((y) => { y.acknowledged = e.target.value })} />,
+            <Btn tone="red" className="px-2 py-0.5" onClick={() => setIb((z) => { z.distribution!.splice(i, 1) })}>Remove</Btn>]
+        })} empty="Nothing sent yet." />
+        <Btn tone="grey" onClick={() => setIb((x) => { x.distribution = [...(x.distribution ?? []), { id: `D${Date.now().toString(36)}`, edition: x.edition, recipient: '', role: 'investigator', site: '', sent: today, acknowledged: '' }] })}>Add a recipient</Btn>
+      </Panel>
+      <Panel title="Addenda for urgent safety information" sub="A dated addendum between editions, with a Dear Investigator Letter, routed by urgency (CTCG Q&A addendum, item 13). It may change any section except the RSI, and is folded into the next edition.">
+        {(ib.addenda ?? []).map((a, i) => (
+          <div key={a.id} className="rounded border border-lab-line p-2 space-y-2">
+            <div className="flex flex-wrap items-end gap-2 text-sm">
+              <span className="font-mono">{a.id}</span>
+              {D('Sponsor aware', a.aware, (v) => setA(i, (x) => { x.aware = v }))}
+              {D('Released', a.date, (v) => setA(i, (x) => { x.date = v }))}
+              <label className="text-lab-text-muted">Urgency<Select value={a.urgency} onChange={(e) => setA(i, (x) => { x.urgency = e.target.value as IbAddendum['urgency'] })} options={[{ value: 'urgent', label: 'Urgent or affects benefit-risk' }, { value: 'low', label: 'Low impact' }]} /></label>
+              {a.urgency === 'urgent' && D('Urgent safety measure notified', a.usmNotified, (v) => setA(i, (x) => { x.usmNotified = v }))}
+              {D('Dear Investigator Letter sent', a.dilSent, (v) => setA(i, (x) => { x.dilSent = v }))}
+              <Btn tone="red" className="px-2 py-0.5" onClick={() => setIb((x) => { x.addenda!.splice(i, 1) })}>Remove</Btn>
+            </div>
+            <label className="text-xs text-lab-text-muted block">Reason<input className={inputCls} value={a.reason} onChange={(e) => setA(i, (x) => { x.reason = e.target.value })} /></label>
+            <label className="text-xs text-lab-text-muted block">Trials affected (comma-separated)<input className={inputCls} value={a.trials.join(', ')} onChange={(e) => setA(i, (x) => { x.trials = e.target.value.split(',').map((y) => y.trim()).filter(Boolean) })} /></label>
+            {Object.entries(a.sections).map(([sid, txt]) => <label key={sid} className="text-xs text-lab-text-muted block">New text of {sectionLabel(sid)} <button className="underline text-lab-red" onClick={() => setA(i, (x) => { delete x.sections[sid] })}>remove</button><TextArea className="min-h-16" value={txt} onChange={(e) => setA(i, (x) => { x.sections[sid] = e.target.value })} /></label>)}
+            <Select aria-label="Add a section to the addendum" className="text-xs max-w-sm" value="" onChange={(e) => { const sid = e.target.value; if (sid) setA(i, (x) => { x.sections[sid] = ib.sections[sid] ?? '' }) }} options={[{ value: '', label: 'Add a section it changes…' }, ...IB_SECTIONS.map((x) => ({ value: x.id, label: `${x.num} ${x.title}` }))]} />
+            <ol className="text-xs list-decimal pl-5 text-lab-text-muted">{addendumRoute(a).map((r) => <li key={r}>{r}</li>)}</ol>
+          </div>))}
+        <Btn tone="grey" onClick={() => setIb((x) => { x.addenda = [...(x.addenda ?? []), blankAdd()] })}>Add an addendum</Btn>
+      </Panel>
+      <Panel title="Authorised product" sub="For an authorised product used within its licence, the SmPC can replace the IB (section 4.8 as the EU RSI). For a new use, an IB for that use is needed (E6(R3)).">
+        <div className="flex flex-wrap items-end gap-2 text-sm">
+          <label className="text-lab-text-muted">Stage<Select value={ib.stage ?? 'late'} onChange={(e) => setIb((x) => { x.stage = e.target.value as Ib['stage'] })} options={[{ value: 'fih', label: 'First-in-human' }, { value: 'late', label: 'In development' }, { value: 'authorised', label: 'Authorised' }]} /></label>
+          {ib.stage === 'authorised' && <label className="text-lab-text-muted">The trial relies on<Select value={ib.basis ?? 'ib'} onChange={(e) => setIb((x) => { x.basis = e.target.value as 'ib' | 'smpc' })} options={[{ value: 'smpc', label: 'The SmPC' }, { value: 'ib', label: 'An IB for this use' }]} /></label>}
+        </div>
+        {ib.stage === 'authorised' && <>
+          <div className="grid sm:grid-cols-4 gap-2 text-sm">
+            {(['version', 'date', 'indication', 'population'] as const).map((k) => <label key={k} className="text-lab-text-muted">SmPC {k}<input className={inputCls} value={ib.smpc?.[k] ?? ''} onChange={(e) => setIb((x) => { x.smpc = { version: '', date: '', indication: '', population: '', ...(x.smpc ?? {}), [k]: e.target.value } })} /></label>)}
+          </div>
+          {ib.smpc && <p className="text-sm">The trial ({d.design['Population Diagnosis or Condition'] || 'no condition given'}, ages {d.facts.ageMin} to {d.facts.ageMax}) {differsFromLicence(d, ib.smpc) ? <Pill tone="amber">differs from the licence</Pill> : <Pill tone="green">is within the licence</Pill>}</p>}
+        </>}
       </Panel>
     </div>
   )

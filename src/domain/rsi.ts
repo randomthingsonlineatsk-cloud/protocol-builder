@@ -38,12 +38,11 @@ export function termData(ib: Ib, term: string): TermData | null {
   let activeN = 0, exposedN = 0, pN = 0, pExp = 0, seriousRelated = 0, seriousAll = 0
   const tables: string[] = [], seen = new Set<string>()
   for (const t of ib.adr ?? []) {
+    // Every table counts in the denominator: a term absent from a study's table had no cases there.
     const rows = t.rows.filter((r) => matches(r.pt, term))
-    if (rows.length) {
-      tables.push(t.study)
-      t.groups.forEach((g, i) => { const n = rows.reduce((s, r) => s + r.n[i], 0); if (isControl(g.name)) { pN += n; pExp += g.N } else activeN += n })
-      exposedN += exposed(t)
-    }
+    if (rows.length) tables.push(t.study)
+    t.groups.forEach((g, i) => { const n = rows.reduce((s, r) => s + r.n[i], 0); if (isControl(g.name)) { pN += n; pExp += g.N } else activeN += n })
+    exposedN += exposed(t)
     for (const c of t.sae ?? []) {
       const key = `${t.study}|${c.pt}|${c.arm}|${c.day}`
       if (seen.has(key) || isControl(c.arm) || !matches(c.pt, term)) continue

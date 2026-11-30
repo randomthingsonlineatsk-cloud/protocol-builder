@@ -124,6 +124,15 @@ Training only. All protocols, products and sponsors are fictional.
    doses, population and safety monitoring against the IB; and every expected reaction named and
    managed in the guidance. Worked example: Glyvantra (GLV-12) edition 4, built from GLV-12-301's
    study outputs, the phase 2 study GLV-12-201 and its nonclinical records.
+   **Keeping it current (Phase IB-D):** frozen editions; the annual cycle from the development
+   international birth date (data lock point, annual safety report 60 days later, the review);
+   the summary of changes and a tracked-changes copy; the RSI change classified for the US, the EU
+   and India (and two new categories in the protocol's amendment classifier); the RSI in force by
+   date and region; the distribution log; addenda for urgent safety information with the Dear
+   Investigator Letter route; the authorised-product variant (SmPC or an IB for a new use); and
+   prompts for biologicals, vaccines, ATMPs, biosimilars and combinations, with a first-in-human
+   biological (vexalumab) using MABEL. Rules IB-V01 to IB-V06 and IB-P01. Ostrevia edition 4 is
+   the corrected IB.
 9. **Review**: a readiness summary (required elements, consistency findings, SPIRIT score,
    cross-walks, IB, USDM), reviewer comments on a section or on quoted words (corrections and
    consistency comments block readiness until resolved), and a plain-language check of the
@@ -186,9 +195,12 @@ example and a quiz.
 | --- | --- |
 | M16 | Write the first-in-human IB for tirelovant (TLV-207) from nonclinical records only, and bring the starting dose within the MRSD |
 | M17 | Fix an Ostrevia RSI with ten planted errors, each a finding inspectors report |
+| M18 | The annual update: release Ostrevia edition 4, decide the RSI, summarise and classify the change, amend VERDANT-1 and distribute |
 | M19 | Check Glyvantra's IB against its data: nine statements disagree with the records, the study tables or GLYDE-3 |
+| M20 | Urgent safety information: an addendum and a Dear Investigator Letter for hepatitis B reactivation, routed within 7 days |
+| M21 | The SmPC instead of an IB? An investigator-initiated trial of authorised Ostrevia in adolescents |
 
-Lesson IB 2 ends with an expectedness drill: ten VERDANT-1 cases judged in three regions against the RSI in force on each onset date.
+Lessons IB 1 to IB 3 cover what an IB is for, the RSI and keeping the IB current. Lesson IB 2 ends with an expectedness drill: ten VERDANT-1 cases judged in three regions against the RSI in force on each onset date.
 
 **Certificate**: M1 to M10 passed and every Learn quiz passed, with a verification code the
 [Skills Passport](https://randomthingsonlineatsk-cloud.github.io/pharmolecule/passport.html) checks

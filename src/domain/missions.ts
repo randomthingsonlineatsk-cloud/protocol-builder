@@ -15,7 +15,7 @@ import { cipCoverage, cipFindings, DEVICE_RULES } from './cip'
 import { complexity } from './complexity'
 import { LEGACY, LEGACY_FACTS } from './legacy'
 import { AI_DRAFT } from './aidraft'
-import { IB_MISSION_DEFS, m16Start, m17Start, m19Start, gradeIbMission } from './ibmissions'
+import { IB_MISSION_DEFS, m16Start, m17Start, m18Start, m19Start, m20Start, m21Start, gradeIbMission } from './ibmissions'
 
 export interface Question { id: string; q: string; options: string[]; answer: string; section: string }
 export interface MissionDef { id: string; title: string; brief: string; core: boolean; steps: string[]; pass: number; expert: number; start: () => Project; questions?: Question[]; classify?: { text: string; category: string }[]; handoff?: boolean; legacy?: boolean; aiReview?: boolean }
@@ -202,7 +202,7 @@ export function m13Start(): ProtocolData {
 export const m13Target = () => complexity(EXAMPLES['HRP-301'].data()).score + 5
 
 /** The Investigator's Brochure missions: apart from MISSIONS, so the Protocol Builder certificate is unchanged. */
-export const IB_MISSIONS: MissionDef[] = IB_MISSION_DEFS.map((m) => ({ ...m, start: () => ({ M16: m16Start, M17: m17Start, M19: m19Start }[m.id as 'M16'])(newProject) }))
+export const IB_MISSIONS: MissionDef[] = IB_MISSION_DEFS.map((m) => ({ ...m, start: () => ({ M16: m16Start, M17: m17Start, M18: m18Start, M19: m19Start, M20: m20Start, M21: m21Start }[m.id as 'M16'])(newProject) }))
 export const ALL_MISSIONS = [...MISSIONS, ...IB_MISSIONS]
 export const missionById = (id: string) => ALL_MISSIONS.find((m) => m.id === id)!
 export function startMission(id: string): Project { const m = missionById(id); const p = m.start(); p.mission = { id, startedUtc: new Date().toISOString(), answers: {} }; return p }

@@ -8,6 +8,7 @@ import type { Project, ProtocolData, Finding } from './types'
 import { PRODUCTS, type LibraryProduct } from './examples'
 import { BUNDLED_NC, type NcStudy, type HumanExposure } from './nonclinical'
 import type { IbFront, AdrTable, LinkedField, IbRef, IbStage } from './ibdoc'
+import type { IbEdition, IbChange, Distribution, IbAddendum, SmpcBasis } from './ibversions'
 
 export interface RsiTerm {
   term: string; soc: string; frequency: string; aka: string[]
@@ -40,6 +41,16 @@ export interface Ib {
   rsiMethod?: string                   // combinations and biosimilars: how the RSI was built (Q7.19, Q7.20)
   effective?: { US?: string; EU?: string; IN?: string }   // when this edition's RSI took effect
   rsiHistory?: RsiVersion[]            // earlier editions' RSIs, for the RSI in force on a date
+  // Phase IB-D: keeping it current
+  dibd?: string                        // development international birth date (ICH E2F)
+  editions?: IbEdition[]               // earlier editions, frozen
+  changes?: IbChange[]                 // this edition's summary of changes
+  reviews?: { date: string; outcome: string }[]   // annual reviews that found no need for a new edition
+  distribution?: Distribution[]
+  addenda?: IbAddendum[]
+  smpc?: SmpcBasis                     // authorised products: the SmPC that may replace the IB
+  basis?: 'ib' | 'smpc'                // what the trial relies on
+  mabel?: { dose: number; unit: string; basis: string }   // biologicals: the minimal anticipated biological effect level
 }
 export interface IbSection { id: string; num: string; title: string; required: boolean; guidance: string }
 export const IB_SECTIONS: IbSection[] = [
@@ -67,6 +78,7 @@ export function ibFromLibrary(pr: LibraryProduct, base: Ib = blankIb(pr.id)): Ib
     rsi: base.rsi.length ? base.rsi : structuredClone(f.rsi), maxHumanDose: base.maxHumanDose.value ? base.maxHumanDose : { ...f.maxHumanDose },
     front: base.front ?? { sponsor: pr.sponsor, productName: pr.name.toLowerCase() === pr.inn.toLowerCase() ? pr.inn : `${pr.inn} (${pr.name})`, code: pr.code, editionReplaced: null, dataCutoff: '', confidentiality: '', signatory: null },
     stage: base.stage ?? (f.maxHumanDose.value > 0 ? 'late' : 'fih'),
+    ...(f.productType && !base.productType ? { productType: f.productType } : {}), ...(f.mabel && !base.mabel ? { mabel: { ...f.mabel } } : {}),
     ...(nc && !base.nonclinical ? { nonclinical: structuredClone(nc.studies), ncSource: nc.source } : {}) }
 }
 
@@ -145,6 +157,12 @@ export function hrpIb(): Ib {
   // The RSI as written: upper respiratory tract infection stays in it (decision 3), so IB-R01 flags it.
   ib.rsi = ib.rsi.map((t) => t.term === 'Alanine aminotransferase increased' ? { ...t, seriousCases: 2, exposed: 180, source: 'HRP-201, data cut 2025-09-30', note: '2 cases of ALT above 5 × ULN led to hospital admission for investigation; both resolved' } : { ...t, exposed: 180, source: 'HRP-201, data cut 2025-09-30' })
   ib.effective = { US: '2025-11-15', EU: '2026-01-20', IN: '2026-02-10' }
+  ib.dibd = '2023-09-12'   // first dose in HRP-101
+  ib.reviews = [{ date: '2024-11-20', outcome: 'Edition 2 released' }]
+  ib.distribution = [
+    { id: 'D3-1', edition: 3, recipient: 'Dr Anya Kessler (fictional)', role: 'investigator', site: 'HRP-301 site 301, Leeds', sent: '2025-11-20', acknowledged: '2025-11-24' },
+    { id: 'D3-2', edition: 3, recipient: 'Yorkshire Research Ethics Committee (fictional)', role: 'ethics committee', site: 'HRP-301', sent: '2025-11-20', acknowledged: '2025-12-02' },
+  ]
   ib.rsiHistory = [{ edition: 2, effective: { US: '2024-11-20', EU: '2025-01-28', IN: '2025-02-14' }, terms: [{ term: 'Alanine aminotransferase increased', soc: 'Investigations', frequency: 'Common (2 of 64)', aka: ['ALT increased'], seriousCases: 2, exposed: 64, source: 'HRP-102 and HRP-103' }] }]
   ib.refs = [
     { id: 'R1', section: 'pharm', text: 'Okafor-Lind T, Ruiz P. STRK1 signalling in keratinocyte inflammation. J Fict Dermatol Res. 2022;14:211-9 (fictional).' },

@@ -6,6 +6,10 @@ import { emptyData, PRODUCTS, EXAMPLES } from './examples'
 import { ibFindings, ibFromLibrary, IB_SECTIONS, hrpIb, type Ib } from './ib'
 import { consistencyFindings } from './consistency'
 import { M19_PLANTED } from './glyvantra'
+import { versionFindings, classifyRsiChange, previous } from './ibversions'
+import { M20_AWARE } from './ostrevia4'
+import { citedEdition } from './ib'
+import { grade as gradeChange, last } from './amend'
 import { rsiFindings, expectedness, type SafetyCase, type Region, type Verdict } from './rsi'
 import { ibDocFindings, ibMargins, startingDose, TOX_HEADINGS, renderText } from './ibdoc'
 import type { Lesson } from './learn'
@@ -146,6 +150,8 @@ export function fihData(): ProtocolData {
 }
 
 export { m19Start } from './glyvantra'
+export { m18Start, m20Start, m21Start } from './ostrevia4'
+const m20Rsi = () => hrpIb().rsi.map((t) => [t.term, t.frequency])
 export function m17Start(newProject: (name: string, d: ProtocolData, s: Project['source'], phase?: string) => Project): Project {
   const p = newProject('M17: fix the Ostrevia RSI', EXAMPLES['HRP-301'].data(), 'mission', 'Phase 3')
   p.ib = m17Ib()
@@ -196,14 +202,69 @@ export const IB_MISSION_DEFS = [
   { id: 'M17', title: 'Fix a reference safety information table with ten errors', core: false, pass: 70, expert: 100,
     brief: 'A colleague drafted the RSI for an Ostrevia edition from the HRP-201 data. It has ten problems of the kinds inspectors keep finding: a non-serious term, a single case, a fatal reaction listed as expected, an "unknown" frequency, a vague term, a synonym pair, a term with no data behind it, a wrong frequency category, a new term without a benefit-risk statement, and an expected reaction named outside the table. Fix each one without breaking what is right.',
     steps: ['Investigator’s brochure, RSI tab: read the candidate finder. It shows which terms the HRP-201 data support and why the others do not.', 'Fix the table: remove what does not qualify, give every row a preferred term and the frequency the data give, and keep one term per phenomenon.', 'Keep the reactions that do qualify (raised ALT and herpes zoster among them), and write the benefit-risk statement a new term needs (section 6 or 7).', 'Take any expected reaction out of the section 7 text unless it is in the table, then submit.'] },
+  { id: 'M18', title: 'The annual update of the Investigator’s Brochure', core: false, pass: 70, expert: 100,
+    brief: 'Ostrevia’s development international birth date is 12 September 2023, so the data lock point was 11 September 2026 and the annual safety report is due within 60 days. The first cohorts of VERDANT-1 and VERDANT-2 and the 52-week cut of HRP-303 are in, with four serious deep vein thromboses. Release edition 4: update the IB, decide the RSI, write the summary of changes, classify the change for each region, amend VERDANT-1 to cite the new edition, and send it out.',
+    steps: ['Investigator’s brochure, Versions tab: start edition 4 and set its data cut-off (31 August 2026).', 'RSI tab: use the candidate finder on the new data. Decide what goes in and what comes out (edition 3’s non-serious term should go), with the frequencies the pooled data give and a benefit-risk statement for anything new.', 'Update the summary, 5.2 and 6, then write the summary of changes with a reason for each; release the edition and send it to the VERDANT-1 investigators and ethics committee.', 'Versions and amendments: amend VERDANT-1 to cite edition 4 and name any new risk in 2.2.1, and classify the change for the US, the EU and India; then submit.'] },
   { id: 'M19', title: 'Check an Investigator’s Brochure against its data', core: false, pass: 70, expert: 100,
     brief: 'Glyvantra’s IB edition 4 goes out with GLYDE-3 (GLV-12-301). Before it does, check it against its sources: the nonclinical study records, the human pharmacokinetics, the adverse event tables of GLV-12-201 and GLV-12-301, and the protocol that will use it. Nine statements disagree with the data. Find each one and correct whichever side is wrong.',
     steps: ['Investigator’s brochure, Checks tab: read the consistency findings (IB-C01 to IB-C11), then open the Nonclinical and Clinical data tabs to see the sources.', 'Correct the toxicology (NOAELs, study durations, exposure margins) and the human pharmacokinetics from the records.', 'Correct the adverse reaction percentages and the highest dose given to humans from the study tables.', 'Make the guidance name and manage every expected reaction, and make the IB and the protocol agree on safety monitoring, then submit.'] },
+  { id: 'M20', title: 'Urgent safety information between editions', core: false, pass: 70, expert: 100,
+    brief: 'On 20 November 2026 the sponsor learns of hepatitis B reactivation with hepatitis in a VERDANT-1 participant who was anti-HBc positive with undetectable HBV DNA at screening. Hepatitis B reactivation is a potential risk of the class, not an expected reaction. Monitoring must tighten now, in every lumiravostat trial, without waiting for edition 4. Write the addendum and route it.',
+    steps: ['Investigator’s brochure, Versions tab: add an addendum dated when you release it, with the date the sponsor became aware (20 November 2026).', 'Decide its urgency and write the new text of the section it changes (the guidance for the investigator), with the reason. Leave the RSI alone.', 'Notify the urgent safety measure within 7 days, list every lumiravostat trial (HRP-301, HRP-302, HRP-303) and send the Dear Investigator Letter.', 'Distribute the addendum to an investigator and an ethics committee, then submit.'] },
+  { id: 'M21', title: 'The SmPC instead of an IB?', core: false, pass: 70, expert: 100,
+    brief: 'Ostrevia is now authorised for adults. A paediatric dermatologist plans LUMI-TEEN, an investigator-initiated study in adolescents aged 12 to 17, and the draft cites “the Ostrevia SmPC” for expectedness. Decide whether the SmPC can replace the IB here, and make the protocol cite the right document and version.',
+    steps: ['Investigator’s brochure, Versions tab: read the authorised-product panel (the SmPC’s indication and population against the trial’s).', 'Choose what the trial relies on: the SmPC, or an IB for the new use.', 'Correct 9.2 of the protocol to cite that document and its version, and give the rationale for studying adolescents in 5.1.', 'Check that no IB-V06 finding is left, then submit.'] },
 ]
 
 /** The score of an IB mission, or null when the mission is not one of these. */
 export function gradeIbMission(p: Project, d: ProtocolData) {
-  if (p.mission?.id === 'M19') {
+  const id = p.mission?.id
+  if ((id === 'M18' || id === 'M20' || id === 'M21') && !p.ib) return [line('The IB exists', false, 100)]
+  if (id === 'M18') {
+    const ib = p.ib!, vf = versionFindings(ib, d), rf = rsiFindings(ib, d), bf = ibFindings(p)
+    const has = (t: string) => ib.rsi.some((r) => r.term.toLowerCase() === t.toLowerCase())
+    const am = last(p).amendment, ch = am?.changes.find((c) => c.category === 'rsi-change')
+    const classified = !!ch && gradeChange(ch, p.phase).every((g) => g.ok || g.justified)
+    const ed4 = ib.edition === 4 && !!ib.date && ib.front?.editionReplaced === 3 && !!ib.front?.dataCutoff
+    return [
+      line('Edition 4 started, released, replacing edition 3, with its data cut-off', ed4, 10),
+      line('Upper respiratory tract infection out of the RSI (not serious)', ed4 && !has('Upper respiratory tract infection'), 10),
+      line('Deep vein thrombosis in the RSI (four serious related cases)', ed4 && has('Deep vein thrombosis'), 10),
+      line('Raised ALT kept; herpes zoster (one serious case) not added', ed4 && has('Alanine aminotransferase increased') && !has('Herpes zoster'), 5),
+      line('No RSI finding: frequencies from the pooled data and a benefit-risk statement', ed4 && rf.length === 0, 10),
+      line('Summary of changes complete, with reasons (IB-V02)', ed4 && !vf.some((f) => f.rule === 'IB-V02'), 15),
+      line('The RSI change classified for the US, the EU and India in the VERDANT-1 amendment', classified, 15),
+      line('VERDANT-1 amended: it cites edition 4 and names the new risk (PB-B01, PB-B02)', !!am && citedEdition(d) === 4 && !bf.some((f) => f.rule === 'PB-B01' || f.rule === 'PB-B02'), 15),
+      line('Edition 4 sent to an investigator and an ethics committee (IB-V04)', ed4 && !vf.some((f) => f.id === 'IB-V04:ed4'), 10),
+    ]
+  }
+  if (id === 'M20') {
+    const ib = p.ib!, a = (ib.addenda ?? [])[0], vf = versionFindings(ib, d)
+    const start = JSON.stringify(m20Rsi()), rsiSame = JSON.stringify(ib.rsi.map((t) => [t.term, t.frequency])) === start
+    const within = !!a && !!a.usmNotified && a.usmNotified >= M20_AWARE && a.usmNotified <= '2026-11-27'
+    const trials = !!a && ['HRP-301', 'HRP-302', 'HRP-303'].every((t) => a.trials.some((x) => x.toUpperCase().includes(t)))
+    const sent = !!a && (ib.distribution ?? []).some((x) => x.addendum === a.id && x.role === 'investigator') && (ib.distribution ?? []).some((x) => x.addendum === a.id && x.role === 'ethics committee')
+    return [
+      line('An addendum, judged urgent', !!a && a.urgency === 'urgent', 15),
+      line('It changes the guidance (hepatitis B monitoring), not section 7', !!a && /hepatitis B|HBV/i.test(a.sections.guidance ?? '') && !('rsiIntro' in a.sections), 15),
+      line('The RSI is unchanged', rsiSame && ib.edition === 3, 15),
+      line('The urgent safety measure notified within 7 days of 20 November 2026', within, 15),
+      line('Every lumiravostat trial listed (HRP-301, HRP-302, HRP-303)', trials, 15),
+      line('Dear Investigator Letter sent; the addendum sent to an investigator and an ethics committee', !!a && !!a.dilSent && sent, 15),
+      line('No addendum or distribution finding (IB-V04, IB-V05)', !!a && !vf.some((f) => f.rule === 'IB-V05' || (f.rule === 'IB-V04' && f.id.includes(a.id))), 10),
+    ]
+  }
+  if (id === 'M21') {
+    const ib = p.ib!, vf = versionFindings(ib, d), cf = consistencyFindings(ib, d)
+    return [
+      line('The trial relies on an IB for the new use (adolescents are outside the licence)', ib.basis === 'ib', 35),
+      line(`9.2 cites the IB edition in use (edition ${ib.edition})`, ib.basis === 'ib' && citedEdition(d) === ib.edition, 25),
+      line('9.2 no longer names the SmPC as the reference safety information', !/SmPC/i.test(d.narrative['9.2'] ?? ''), 15),
+      line('No IB-V06 finding', !vf.some((f) => f.rule === 'IB-V06'), 15),
+      line('The rationale for studying adolescents given in 5.1 (IB-C08)', !cf.some((f) => f.id === 'IB-C08:children'), 10),
+    ]
+  }
+  if (id === 'M19') {
     const ib = p.ib
     if (!ib) return [line('The IB exists', false, 100)]
     const cf = consistencyFindings(ib, d), all = [...cf, ...ibDocFindings(ib, d), ...rsiFindings(ib, d), ...ibFindings(p)], ids = new Set(all.map((f) => f.id))
@@ -297,5 +358,19 @@ export const IB_LESSONS: Lesson[] = [
       { q: 'A serious reaction has been seen once in 180 participants. Does it go in the RSI?', options: ['Usually not: describe it in section 5.2', 'Yes, with the frequency 1 in 180', 'Only if it was fatal'], answer: 0, why: 'A serious reaction seen once usually does not make it expected (Q7.8); it is described elsewhere in the IB.' },
       { q: 'A fatal reaction occurs with a product not yet authorised anywhere. Can it be listed as expected?', options: ['No: it is reported as a SUSAR', 'Yes, if the term is in the RSI', 'Yes, after a second case'], answer: 0, why: 'Fatal or life-threatening reactions are never expected for a product without an EU/EEA or ICH authorisation (Q7.8).' },
       { q: 'Which RSI decides whether a SUSAR occurred?', options: ['The RSI in force when the reaction began', 'The newest edition of the IB', 'The RSI at the time of reporting'], answer: 0, why: 'Use the RSI in force when the reaction occurred; SUSARs are not downgraded after an update (Q7.21).' },
+    ] },
+  { id: 'ib3', title: 'IB 3: keeping the IB current', sections: [],
+    paras: [
+      'ICH E6(R3) asks the sponsor to review the IB at least once a year under a written procedure, and to revise it whenever new information matters. The rhythm comes from the development international birth date (DIBD): the date of the first authorisation of a trial anywhere. Each reporting year ends at the data lock point; the annual safety report (the DSUR) is due within 60 days, and the IB review follows the same data.',
+      'Each edition is a frozen document: its number, the edition it replaces, the release date and the data cut-off on the title page. A new edition comes with a summary of changes, section by section with the reason, and the regulators expect a tracked-changes copy as well.',
+      'A change to the RSI is special. In the EU any new term, removed term or frequency moving to another category is a substantial modification, submitted together for every trial that uses the RSI; the old RSI applies until it is approved, and the RSI is changed only once a year, normally with the annual report. Format changes, or new exposure data that keep the frequency category, are not substantial. In the US the IB is not part of the protocol: the revised IB goes to FDA as an information amendment and to every investigator. In India the NDCT Rules are silent, and the app applies E6(R3).',
+      'Urgent safety information cannot wait for the next edition. It goes into a dated addendum with a Dear Investigator Letter. If it is urgent or changes the benefit-risk balance, act now as an urgent safety measure, notify within 7 days listing every trial affected, and follow with a substantial modification; if its impact is low, send it with the next substantial modification. The addendum never changes the RSI, and it is folded into the next edition.',
+      'Every edition and addendum goes to every investigator and ethics committee, with the date sent and acknowledged. For an authorised product used within its licence, the SmPC (section 4.8 as the EU RSI) can replace the IB; for a new use, such as a new population, an IB for that use is needed, and the protocol cites the exact document and version.',
+    ],
+    example: 'Ostrevia’s DIBD is 12 September 2023, so the third data lock point is 11 September 2026 and the annual report is due by 10 November. Edition 4 removes upper respiratory tract infection from the RSI and adds deep vein thrombosis: a substantial modification in the EU, an information amendment in the US. Until the EU approves it, edition 3’s RSI still decides which EU cases are SUSARs.',
+    quiz: [
+      { q: 'An RSI gains a new term. What is it in the EU?', options: ['A substantial modification', 'A non-substantial modification', 'Nothing until the next DSUR'], answer: 0, why: 'Q7.16: adding or removing a term, or a frequency moving category, is substantial; the old RSI applies until approval.' },
+      { q: 'Urgent safety information arrives between editions. What changes?', options: ['Other IB sections, by a dated addendum; not the RSI', 'The RSI, at once', 'Nothing until the next edition'], answer: 0, why: 'The addendum can change any section except the RSI, which is updated once a year (Q7.16; CTCG item 13).' },
+      { q: 'An authorised product is studied in a population outside its licence. Can the SmPC replace the IB?', options: ['No: an IB for the new use is needed', 'Yes, always', 'Only in the US'], answer: 0, why: 'E6(R3): an authorised product studied for a new use should have an IB specific to that use.' },
     ] },
 ]

@@ -423,7 +423,7 @@ export const nfrData = (): ProtocolData => {
 }
 
 // ---------- library ----------
-export interface LibraryIbFacts { physchem: string; pharm: string; animalPk: string; tox: string; humanPk: string; safety: string; maxHumanDose: { value: number; unit: string; text: string }; rsi: { term: string; soc: string; frequency: string; aka: string[] }[] }
+export interface LibraryIbFacts { physchem: string; pharm: string; animalPk: string; tox: string; humanPk: string; safety: string; maxHumanDose: { value: number; unit: string; text: string }; rsi: { term: string; soc: string; frequency: string; aka: string[] }[]; productType?: 'small' | 'biologic' | 'vaccine' | 'atmp' | 'biosimilar' | 'combination'; mabel?: { dose: number; unit: string; basis: string } }
 export interface LibraryProduct { id: string; name: string; inn: string; code: string; cls: string; form: string; strengths: string[]; route: string; summary: string; sponsor: string; ib?: LibraryIbFacts }
 export interface LibraryIndication { id: string; name: string; population: string; endpoints: { text: string; variableType: 'continuous' | 'binary'; procedure: string }[]; standardCare: string }
 export const PRODUCTS: LibraryProduct[] = [
@@ -465,6 +465,17 @@ export const PRODUCTS: LibraryProduct[] = [
       humanPk: '', safety: '',
       maxHumanDose: { value: 0, unit: 'mg', text: 'Not yet given to humans' },
       rsi: [],
+    } },
+  { id: 'vexalumab', name: 'Vexalumab', inn: 'vexalumab', code: 'VXL-31', cls: 'humanised IgG1 monoclonal antibody against the IL-33 receptor ST2 (fictional epitope)', form: 'solution for subcutaneous injection', strengths: ['150 mg/mL'], route: 'Subcutaneous', summary: 'A biological before first-in-human: cynomolgus monkey is the only relevant species; 4-week study NOAEL 100 mg/kg/week; MABEL 0.3 mg from receptor occupancy.', sponsor: 'Tessaly Biologics (fictional)',
+    ib: {
+      physchem: 'Vexalumab (VXL-31) is a humanised IgG1 kappa monoclonal antibody of about 148 kDa, made in Chinese hamster ovary cells. Solution for injection, 150 mg/mL, in single-use vials; histidine buffer, sucrose, polysorbate 80. Store at 2 to 8 °C.',
+      pharm: 'Binds ST2, the IL-33 receptor, with a KD of 40 pM and blocks IL-33 signalling in human mast cells and type 2 innate lymphoid cells. It binds cynomolgus ST2 with similar affinity but not rat or mouse ST2, so the cynomolgus monkey is the pharmacologically relevant species. Tissue cross-reactivity on human and cynomolgus tissues showed only the expected membrane staining of mast cells and lymphocytes. Receptor occupancy in human blood: 10% at 0.3 mg, 50% at 3 mg (in vitro, with modelling).',
+      animalPk: 'In cynomolgus monkeys: subcutaneous bioavailability 75%, half-life about 18 days, linear above 1 mg/kg. Anti-drug antibodies in 3 of 24 monkeys lowered exposure in 2.',
+      tox: '',
+      humanPk: '', safety: '',
+      maxHumanDose: { value: 0, unit: 'mg', text: 'Not yet given to humans' },
+      rsi: [], productType: 'biologic',
+      mabel: { dose: 0.3, unit: 'mg', basis: '10% receptor occupancy in human whole blood, with a pharmacokinetic-pharmacodynamic model' },
     } },
 ]
 export const INDICATIONS: LibraryIndication[] = [

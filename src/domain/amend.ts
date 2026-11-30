@@ -92,6 +92,7 @@ export const OPTIONS: Record<Region, { id: string; label: string }[]> = {
     { id: 'investigator', label: 'Protocol amendment: new investigator (within 30 days)' },
     { id: 'new-protocol', label: 'Protocol amendment: new protocol' },
     { id: 'irb-only', label: 'No FDA amendment: IRB review and approval only' },
+    { id: 'info', label: 'Information amendment (312.31): submit the revised Investigator’s Brochure; give it to investigators (312.55)' },
     { id: 'annual', label: 'No amendment: report in the IND annual report' },
     { id: 'none', label: 'No submission: record it in the trial files' },
   ],
@@ -140,6 +141,10 @@ export const CATEGORIES: Category[] = [
     why: { US: 'Not a protocol change: update the IND administrative information in the next submission.', EU: 'Article 81(9): information relevant to supervision is updated in CTIS without a substantial modification.', IN: 'Administrative: notify CDSCO within 30 days.' } },
   { id: 'logistic', label: 'Changes logistics without effect on participants or data', example: 'A new courier for sample shipment', key: () => K('none', 'nsm', 'notify30'),
     why: { US: 'No effect on safety, scope or quality: no amendment.', EU: 'Non-substantial.', IN: 'Third Schedule 1(vi): logistic changes are notified within 30 days.' } },
+  { id: 'rsi-change', label: 'Changes the reference safety information in the IB (a term added or removed, or a frequency changing category)', example: 'Deep vein thrombosis added to the RSI of edition 4', key: () => K('info', 'sm-1', 'ec'),
+    why: { US: 'The IB is not part of the protocol: the revised IB goes to FDA as an information amendment (312.31) and to every investigator (312.55).', EU: 'Q7.16: any change to the RSI is a substantial modification of Part I, submitted for every trial that uses it; the old RSI applies until approval.', IN: 'The NDCT Rules have no RSI rule; applying ICH E6(R3), the ethics committees approve the revised IB and CDSCO is informed.' } },
+  { id: 'ib-update', label: 'Updates the IB without changing the RSI (new data, a format change, or exposure within the same frequency category)', example: 'The annual update adds the 52-week data; no RSI term or category changes', key: () => K('info', 'nsm', 'notify30'),
+    why: { US: 'An information amendment with the revised IB, and copies to investigators.', EU: 'Q7.16: format and exposure changes within the category are not substantial for the RSI; an IB update with no significant new safety information is non-substantial (judge the other changes).', IN: 'Applying ICH E6(R3): notify CDSCO and the ethics committees.' } },
   { id: 'new-study', label: 'Is in fact a new study', example: 'An open-label extension added as a new study', key: () => K('new-protocol', 'new-cta', 'new'),
     why: { US: '312.30(a): a study not covered by a protocol in the IND is a new-protocol amendment.', EU: 'A new trial needs its own application.', IN: 'A new trial needs its own application.' } },
 ]

@@ -55,7 +55,7 @@ describe('each rule fires on a planted mismatch', () => {
 
 describe('M19', () => {
   test('an IB mission outside the certificate, starting at 10', () => {
-    expect(IB_MISSIONS.map((m) => m.id)).toEqual(['M16', 'M17', 'M19'])
+    expect(IB_MISSIONS.map((m) => m.id)).toEqual(expect.arrayContaining(['M16', 'M17', 'M19']))
     expect(MISSIONS.some((m) => m.id === 'M19')).toBe(false)
     expect(grade(startMission('M19')).score).toBe(10)
   })
