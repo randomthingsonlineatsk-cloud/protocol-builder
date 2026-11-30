@@ -1,0 +1,214 @@
+{
+ "id": "GLV-12-301-T2",
+ "study": "GLV-12-301",
+ "output": "T2",
+ "title": "Table 14.3.1: treatment-emergent adverse events by system class and preferred term",
+ "population": "Safety population",
+ "groups": [
+  {
+   "name": "Placebo",
+   "N": 27
+  },
+  {
+   "name": "GLV-12 5 mg",
+   "N": 27
+  },
+  {
+   "name": "GLV-12 10 mg",
+   "N": 26
+  }
+ ],
+ "rows": [
+  {
+   "soc": "Brain and nerves",
+   "pt": "Fainting",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "soc": "Brain and nerves",
+   "pt": "Head pain",
+   "n": [
+    4,
+    4,
+    5
+   ]
+  },
+  {
+   "soc": "Brain and nerves",
+   "pt": "Light-headedness",
+   "n": [
+    3,
+    6,
+    7
+   ]
+  },
+  {
+   "soc": "Brain and nerves",
+   "pt": "Transient brain ischaemia",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "soc": "Digestive system",
+   "pt": "Diarrhoea",
+   "n": [
+    6,
+    4,
+    2
+   ]
+  },
+  {
+   "soc": "Digestive system",
+   "pt": "Nausea",
+   "n": [
+    3,
+    2,
+    4
+   ]
+  },
+  {
+   "soc": "General and site of use",
+   "pt": "Fatigue",
+   "n": [
+    7,
+    1,
+    6
+   ]
+  },
+  {
+   "soc": "Heart and rhythm",
+   "pt": "Heart muscle infarction",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "soc": "Infections",
+   "pt": "Cellulitis",
+   "n": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "soc": "Infections",
+   "pt": "Pneumonia",
+   "n": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "soc": "Infections",
+   "pt": "Upper respiratory tract infection",
+   "n": [
+    5,
+    3,
+    1
+   ]
+  },
+  {
+   "soc": "Injuries and accidents",
+   "pt": "Wrist fracture",
+   "n": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "soc": "Kidneys and urinary tract",
+   "pt": "Kidney stone",
+   "n": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "soc": "Muscles, bones and joints",
+   "pt": "Back pain",
+   "n": [
+    3,
+    6,
+    6
+   ]
+  },
+  {
+   "soc": "Test results",
+   "pt": "Liver enzymes raised",
+   "n": [
+    6,
+    3,
+    4
+   ]
+  }
+ ],
+ "adr": [
+  "Light-headedness",
+  "Fainting"
+ ],
+ "indication": "type 2 diabetes",
+ "sae": [
+  {
+   "pt": "Fainting",
+   "arm": "GLV-12 10 mg",
+   "related": true,
+   "severity": "MODERATE",
+   "day": 102
+  },
+  {
+   "pt": "Transient brain ischaemia",
+   "arm": "GLV-12 10 mg",
+   "related": false,
+   "severity": "MODERATE",
+   "day": 68
+  },
+  {
+   "pt": "Heart muscle infarction",
+   "arm": "GLV-12 10 mg",
+   "related": false,
+   "severity": "SEVERE",
+   "day": 97
+  },
+  {
+   "pt": "Kidney stone",
+   "arm": "GLV-12 5 mg",
+   "related": false,
+   "severity": "MODERATE",
+   "day": 142
+  },
+  {
+   "pt": "Cellulitis",
+   "arm": "GLV-12 5 mg",
+   "related": false,
+   "severity": "MODERATE",
+   "day": 116
+  },
+  {
+   "pt": "Pneumonia",
+   "arm": "Placebo",
+   "related": false,
+   "severity": "SEVERE",
+   "day": 74
+  },
+  {
+   "pt": "Wrist fracture",
+   "arm": "Placebo",
+   "related": false,
+   "severity": "MODERATE",
+   "day": 154
+  }
+ ]
+}

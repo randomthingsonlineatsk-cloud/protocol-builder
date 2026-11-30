@@ -118,6 +118,12 @@ Training only. All protocols, products and sponsors are fictional.
    the adverse event tables and serious adverse event listings of imported study outputs, an
    expectedness check against the RSI in force on a case's onset date in the EU, the US and India,
    and an RSI file (`protocol-builder/rsi`) for the pharmacovigilance apps.
+   **Consistency (Phase IB-C):** checks IB-C01 to IB-C11 read the IB the way a reviewer would:
+   every NOAEL, study duration, PK value, adverse reaction percentage and highest dose in the text
+   against the nonclinical records, the human exposure record and the study tables; the protocol's
+   doses, population and safety monitoring against the IB; and every expected reaction named and
+   managed in the guidance. Worked example: Glyvantra (GLV-12) edition 4, built from GLV-12-301's
+   study outputs, the phase 2 study GLV-12-201 and its nonclinical records.
 9. **Review**: a readiness summary (required elements, consistency findings, SPIRIT score,
    cross-walks, IB, USDM), reviewer comments on a section or on quoted words (corrections and
    consistency comments block readiness until resolved), and a plain-language check of the
@@ -180,6 +186,7 @@ example and a quiz.
 | --- | --- |
 | M16 | Write the first-in-human IB for tirelovant (TLV-207) from nonclinical records only, and bring the starting dose within the MRSD |
 | M17 | Fix an Ostrevia RSI with ten planted errors, each a finding inspectors report |
+| M19 | Check Glyvantra's IB against its data: nine statements disagree with the records, the study tables or GLYDE-3 |
 
 Lesson IB 2 ends with an expectedness drill: ten VERDANT-1 cases judged in three regions against the RSI in force on each onset date.
 

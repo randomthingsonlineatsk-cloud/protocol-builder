@@ -4,6 +4,8 @@
 import type { Project, ProtocolData } from './types'
 import { emptyData, PRODUCTS, EXAMPLES } from './examples'
 import { ibFindings, ibFromLibrary, IB_SECTIONS, hrpIb, type Ib } from './ib'
+import { consistencyFindings } from './consistency'
+import { M19_PLANTED } from './glyvantra'
 import { rsiFindings, expectedness, type SafetyCase, type Region, type Verdict } from './rsi'
 import { ibDocFindings, ibMargins, startingDose, TOX_HEADINGS, renderText } from './ibdoc'
 import type { Lesson } from './learn'
@@ -143,6 +145,7 @@ export function fihData(): ProtocolData {
   return structuredClone(d)
 }
 
+export { m19Start } from './glyvantra'
 export function m17Start(newProject: (name: string, d: ProtocolData, s: Project['source'], phase?: string) => Project): Project {
   const p = newProject('M17: fix the Ostrevia RSI', EXAMPLES['HRP-301'].data(), 'mission', 'Phase 3')
   p.ib = m17Ib()
@@ -193,10 +196,24 @@ export const IB_MISSION_DEFS = [
   { id: 'M17', title: 'Fix a reference safety information table with ten errors', core: false, pass: 70, expert: 100,
     brief: 'A colleague drafted the RSI for an Ostrevia edition from the HRP-201 data. It has ten problems of the kinds inspectors keep finding: a non-serious term, a single case, a fatal reaction listed as expected, an "unknown" frequency, a vague term, a synonym pair, a term with no data behind it, a wrong frequency category, a new term without a benefit-risk statement, and an expected reaction named outside the table. Fix each one without breaking what is right.',
     steps: ['Investigator’s brochure, RSI tab: read the candidate finder. It shows which terms the HRP-201 data support and why the others do not.', 'Fix the table: remove what does not qualify, give every row a preferred term and the frequency the data give, and keep one term per phenomenon.', 'Keep the reactions that do qualify (raised ALT and herpes zoster among them), and write the benefit-risk statement a new term needs (section 6 or 7).', 'Take any expected reaction out of the section 7 text unless it is in the table, then submit.'] },
+  { id: 'M19', title: 'Check an Investigator’s Brochure against its data', core: false, pass: 70, expert: 100,
+    brief: 'Glyvantra’s IB edition 4 goes out with GLYDE-3 (GLV-12-301). Before it does, check it against its sources: the nonclinical study records, the human pharmacokinetics, the adverse event tables of GLV-12-201 and GLV-12-301, and the protocol that will use it. Nine statements disagree with the data. Find each one and correct whichever side is wrong.',
+    steps: ['Investigator’s brochure, Checks tab: read the consistency findings (IB-C01 to IB-C11), then open the Nonclinical and Clinical data tabs to see the sources.', 'Correct the toxicology (NOAELs, study durations, exposure margins) and the human pharmacokinetics from the records.', 'Correct the adverse reaction percentages and the highest dose given to humans from the study tables.', 'Make the guidance name and manage every expected reaction, and make the IB and the protocol agree on safety monitoring, then submit.'] },
 ]
 
 /** The score of an IB mission, or null when the mission is not one of these. */
 export function gradeIbMission(p: Project, d: ProtocolData) {
+  if (p.mission?.id === 'M19') {
+    const ib = p.ib
+    if (!ib) return [line('The IB exists', false, 100)]
+    const cf = consistencyFindings(ib, d), all = [...cf, ...ibDocFindings(ib, d), ...rsiFindings(ib, d), ...ibFindings(p)], ids = new Set(all.map((f) => f.id))
+    const LABEL: Record<string, string> = { 'IB-C01': 'NOAEL matches the record', 'IB-C02': 'study duration matches the record', 'IB-C03': 'exposure margin matches the records', 'IB-C04': 'Cmax matches the PK record', 'IB-C05': 'dizziness percentage matches the tables', 'IB-C06': 'highest dose given is right', 'IB-C09': 'IB and protocol agree on potassium monitoring', 'IB-C10': 'syncope named in the guidance', 'IB-C11': 'hypoglycaemia management given' }
+    const planted = new Set(M19_PLANTED)
+    return [
+      ...M19_PLANTED.map((id) => line(`${id.split(':')[0]} ${LABEL[id.split(':')[0]]}`, !ids.has(id), 10)),
+      line('Nothing new broken: no other consistency finding, no high finding anywhere, and both expected reactions still in the RSI', all.every((f) => planted.has(f.id) || (f.severity !== 'high' && !f.rule.startsWith('IB-C'))) && ['Hypoglycaemia', 'Syncope'].every((t) => ib.rsi.some((r) => r.term === t)), 10),
+    ]
+  }
   if (p.mission?.id === 'M17') {
     const ib = p.ib
     if (!ib) return [line('The IB exists', false, 100)]

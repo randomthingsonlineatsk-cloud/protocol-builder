@@ -9,6 +9,7 @@ import { download } from '../domain/store'
 import { Btn, Panel, Pill, Select, Table, Tabs, TextArea, inputCls } from './ui'
 import { RSI_RULES, PRODUCT_TYPES, REGIONS, candidates, dataFrequency, expectedness, rsiFile, rsiFindings, termData, usListed, type SafetyCase } from '../domain/rsi'
 import { IB_TERMS, TERMS_NOTE, findTerm } from '../domain/ibterms'
+import { C_RULES, consistencyFindings } from '../domain/consistency'
 
 type Tab = 'document' | 'nonclinical' | 'clinical' | 'rsi' | 'checks' | 'output'
 
@@ -32,7 +33,7 @@ export default function Brochure() {
       <p className="text-xs text-lab-text-muted">The library fills the title page and the sections its data can give (properties, nonclinical, human pharmacokinetics and safety, the highest dose so far and the expected adverse reactions), and loads the nonclinical records where the Drug Development Simulator has them. The summary, introduction and guidance for the investigator are yours to write.</p>
     </Panel>
   )
-  const doc = [...ibDocFindings(ib, d), ...rsiFindings(ib, d)], fs = ibFindings(p!), ed = citedEdition(d)
+  const doc = [...ibDocFindings(ib, d), ...rsiFindings(ib, d), ...consistencyFindings(ib, d)], fs = ibFindings(p!), ed = citedEdition(d)
   const all = [...fs, ...doc], high = all.filter((f) => f.severity === 'high').length
   return (
     <div className="space-y-4">
@@ -164,11 +165,12 @@ function NonclinicalTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
         {!studies.length && <p className="text-sm text-lab-text-muted">No records. Load or import them, or write section 4 by hand.</p>}
       </Panel>
       <Panel title="Human exposure for the margins" sub="The AUC and Cmax at a reference dose (from phase 1). Leave empty before first-in-human: margins are then by human equivalent dose only.">
-        <div className="grid sm:grid-cols-5 gap-2 text-sm">
+        <div className="grid sm:grid-cols-6 gap-2 text-sm">
           <label className="text-lab-text-muted">Dose<input type="number" min={0} className={inputCls} value={h?.dose ?? ''} onChange={(e) => setH((x) => { x.dose = Number(e.target.value) || 0 })} /></label>
           <label className="text-lab-text-muted">Unit<input className={inputCls} value={h?.unit ?? 'mg'} onChange={(e) => setH((x) => { x.unit = e.target.value })} /></label>
           <label className="text-lab-text-muted">AUC (ng·h/mL)<input type="number" min={0} className={inputCls} value={h?.auc ?? ''} onChange={(e) => setH((x) => { x.auc = Number(e.target.value) || null })} /></label>
           <label className="text-lab-text-muted">Cmax (ng/mL)<input type="number" min={0} className={inputCls} value={h?.cmax ?? ''} onChange={(e) => setH((x) => { x.cmax = Number(e.target.value) || null })} /></label>
+          <label className="text-lab-text-muted">Half-life (hours)<input type="number" min={0} className={inputCls} value={h?.halfLife ?? ''} onChange={(e) => setH((x) => { x.halfLife = Number(e.target.value) || null })} /></label>
           <label className="text-lab-text-muted">From<input className={inputCls} value={h?.basis ?? ''} onChange={(e) => setH((x) => { x.basis = e.target.value })} /></label>
         </div>
         {h && <Btn tone="grey" onClick={() => setIb((x) => { x.human = null })}>Clear</Btn>}
@@ -206,7 +208,7 @@ function ClinicalTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
 function ChecksTab() {
   const { p, act } = useStore()
   const ib = p!.ib!, d = current(p!), dose = highestDose(d, ib.human?.unit ?? 'mg')
-  const fs = ibFindings(p!), doc = ibDocFindings(ib, d), rf = rsiFindings(ib, d), stale = staleLinks(ib, dose)
+  const fs = ibFindings(p!), doc = ibDocFindings(ib, d), rf = rsiFindings(ib, d), cf = consistencyFindings(ib, d), stale = staleLinks(ib, dose)
   const list = (xs: typeof fs) => xs.length ? <ul className="space-y-1 text-sm">{xs.map((f) => <li key={f.id} className="flex gap-2"><Pill className="shrink-0" tone={f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'amber' : 'grey'}>{f.severity}</Pill><span className="font-mono text-xs whitespace-nowrap shrink-0">{f.rule}</span><span>{f.text} <span className="text-xs text-lab-text-muted">Fix: {f.fix}</span></span></li>)}</ul> : null
   return (
     <div className="space-y-4">
@@ -214,6 +216,10 @@ function ChecksTab() {
         right={stale.length > 0 && <Btn tone="amber" onClick={() => act((pp) => { refreshLinks(pp.ib!, dose) })}>Refresh {stale.length} linked number{stale.length === 1 ? '' : 's'}</Btn>}>
         {list(doc) ?? <p className="text-sm text-lab-cdsco">No document findings.</p>}
         <details className="text-xs"><summary className="cursor-pointer">The rules</summary><Table head={['Rule', 'Severity', 'Checks that']} rows={IB_DOC_RULES.map((r) => [r.id, r.severity, r.title])} /></details>
+      </Panel>
+      <Panel title={`The IB against its data and the protocol: ${cf.length} finding${cf.length === 1 ? '' : 's'}`} sub="Every NOAEL, study, PK value, adverse reaction percentage and highest dose in the text against the records and study tables; the protocol's doses, population and monitoring against the IB; and every expected reaction in the guidance. IB-C03, the margins, is with the document checks.">
+        {list(cf) ?? <p className="text-sm text-lab-cdsco">The IB agrees with its data and with the protocol.</p>}
+        <details className="text-xs"><summary className="cursor-pointer">The rules</summary><Table head={['Rule', 'Severity', 'Checks that']} rows={C_RULES.map((r) => [r.id, r.severity, r.title])} /></details>
       </Panel>
       <Panel title={`The reference safety information: ${rf.length} finding${rf.length === 1 ? '' : 's'}`} sub="What qualifies for the RSI and how it is written (EU CTR Q&A chapter 7, the baseline in every region).">
         {list(rf) ?? <p className="text-sm text-lab-cdsco">No RSI findings.</p>}

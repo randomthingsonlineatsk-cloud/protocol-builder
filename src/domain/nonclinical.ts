@@ -50,7 +50,7 @@ const km = (species: string) => KM[species.toLowerCase()] ?? null
 export const hed = (dose: number, species: string) => { const k = km(species); return k ? (dose * k) / KM.human : null }
 const r1 = (x: number) => (x >= 100 ? Math.round(x) : x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100)
 
-export interface HumanExposure { dose: number; unit: string; auc: number | null; cmax: number | null; basis: string }
+export interface HumanExposure { dose: number; unit: string; auc: number | null; cmax: number | null; basis: string; halfLife?: number | null }
 export interface MarginRow { study: string; title: string; species: string; noael: number; hedMgKg: number; hedMg: number; doseMargin: number | null; aucMargin: number | null; cmaxMargin: number | null; effectAucMargin: number | null }
 export interface Margins { rows: MarginRow[]; mrsd: number | null; mostSensitive: string | null; against: number | null; note: string }
 
