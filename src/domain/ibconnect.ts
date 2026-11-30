@@ -40,6 +40,8 @@ export function ibFile(p: Project) {
     basis: ib.stage === 'authorised' && ib.basis === 'smpc' ? { kind: 'smpc', ...ib.smpc } : { kind: 'ib' },
     ectd: { region: 'US', section: '1.14.4.1', title: `Investigator's Brochure - ${fr?.productName ?? ib.productId} (Edition ${ib.edition})`, fileName: `investigators-brochure-edition-${ib.edition}.pdf` },
     rsi: ib.rsi.map((t) => ({ term: t.term, soc: t.soc, frequency: t.frequency })),
+    // the adverse drug reaction tables (section 7): the terms the writer judged to be ADRs, n by group; for the Labelling Workbench's CCDS view
+    adr: (ib.adr ?? []).map((t) => ({ study: t.study, title: t.title, population: t.population, groups: t.groups, rows: t.rows.filter((r) => t.adr.includes(r.pt)).map((r) => ({ soc: r.soc, pt: r.pt, n: r.n })) })),
     findings: counts(allIbFindings(p)),
     citedBy: { protocol: protocolId(p), edition: citedOf(p) },
     html: ibHtml(ib, d),

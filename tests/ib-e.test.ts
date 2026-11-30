@@ -11,6 +11,7 @@ import type { Project } from '../src/domain/types'
 describe('files for the other apps', () => {
   test('the IB file: placement, edition, findings and the document', () => {
     const f = ibFile(exampleProject('HRP-301'))
+    expect(f.adr[0].study).toBe('HRP-201'); expect(f.adr[0].rows.map((r) => r.pt)).toEqual(expect.arrayContaining(['Upper respiratory tract infection', 'Alanine aminotransferase increased']))
     expect(f.format).toBe('protocol-builder/ib')
     expect(f.ectd).toMatchObject({ region: 'US', section: '1.14.4.1' })
     expect(f.edition).toBe(3)
