@@ -352,8 +352,8 @@ function VersionsTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
   const D = (k: string, v: string, on: (v: string) => void, ph = 'YYYY-MM-DD') => <label className="text-lab-text-muted">{k}<input className={inputCls + ' w-36'} placeholder={ph} value={v} onChange={(e) => on(e.target.value)} /></label>
   return (
     <div className="space-y-4">
-      <Panel title="Annual cycle" sub="From the development international birth date (the first authorisation of a trial anywhere): each reporting year ends at the data lock point, the annual safety report is due 60 days later (CTCG addendum item 6), and the IB is reviewed at least once a year (E6(R3)).">
-        <div className="flex flex-wrap items-end gap-2 text-sm">{D('Development international birth date', ib.dibd ?? '', (v) => setIb((x) => { x.dibd = v || undefined }))}
+      <Panel title="Annual cycle" sub="From the development international birth date (the first authorisation of a trial anywhere), or from the international birth date once the product is authorised (E2F): each reporting year ends at the data lock point, the annual safety report is due 60 days later (CTCG addendum item 6), and the IB is reviewed at least once a year (E6(R3)).">
+        <div className="flex flex-wrap items-end gap-2 text-sm">{D('Development international birth date', ib.dibd ?? '', (v) => setIb((x) => { x.dibd = v || undefined }))}{D('DSUR follows (IBD, optional)', ib.dsurAnchor ?? '', (v) => setIb((x) => { x.dsurAnchor = v || undefined }))}
           <Btn tone="grey" onClick={() => setIb((x) => { x.reviews = [...(x.reviews ?? []), { date: today, outcome: 'Reviewed: no new edition needed' }] })}>Record a review with no change today</Btn></div>
         <Table head={['Year', 'From', 'Data lock point', 'Annual report due', 'IB reviewed', '']} rows={cyc.map((y) => [String(y.year), y.start, y.dlp, y.asrDue, y.review ?? '', <Pill tone={y.status === 'done' ? 'green' : y.status === 'overdue' ? 'red' : y.status === 'due' ? 'amber' : 'grey'}>{y.status}</Pill>])} empty="Set the development international birth date to see the calendar." />
       </Panel>

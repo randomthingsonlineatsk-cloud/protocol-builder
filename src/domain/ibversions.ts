@@ -108,15 +108,16 @@ export function classifyRsiChange(before: RsiTerm[], after: RsiTerm[]): RsiClass
 const addDays = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
 const addYears = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCFullYear(x.getUTCFullYear() + n); return x.toISOString().slice(0, 10) }
 export interface CycleYear { year: number; start: string; dlp: string; asrDue: string; review: string | null; status: 'done' | 'due' | 'overdue' | 'future' }
-/** One row per reporting year from the development international birth date: the data lock point, the annual safety report due 60 days later, and the IB review. */
+/** One row per reporting year from the DSUR anchor (the IBD once authorised, else the DIBD): the data lock point, the annual safety report due 60 days later, and the IB review in that reporting year (E6(R3): at least once a year). */
 export function annualCycle(ib: Ib, today: string): CycleYear[] {
-  if (!ib.dibd) return []
+  const anchor = ib.dsurAnchor || ib.dibd
+  if (!anchor) return []
   const reviews = [...(ib.editions ?? []).map((e) => e.date), ib.date, ...(ib.reviews ?? []).map((r) => r.date)].filter(Boolean).sort()
   const out: CycleYear[] = []
   for (let k = 1; k < 30; k++) {
-    const start = addYears(ib.dibd, k - 1), dlp = addDays(addYears(ib.dibd, k), -1), asrDue = addDays(dlp, 60)
+    const start = addYears(anchor, k - 1), dlp = addDays(addYears(anchor, k), -1), asrDue = addDays(dlp, 60), nextDlp = addDays(addYears(anchor, k + 1), -1)
     if (start > today) break
-    const review = reviews.find((r) => r > dlp && r <= addDays(dlp, 120)) ?? null
+    const review = reviews.find((r) => r > dlp && r <= nextDlp) ?? null
     out.push({ year: k, start, dlp, asrDue, review, status: review ? 'done' : dlp >= today ? 'future' : asrDue >= today ? 'due' : 'overdue' })
   }
   return out
@@ -190,7 +191,7 @@ export function versionFindings(ib: Ib, d?: ProtocolData | null, today = new Dat
     if (rc.substantial) {
       for (const r of ['EU', 'IN'] as const) { const e = ib.effective?.[r]; if (e && ib.date && e <= ib.date) add('IB-V03', `early-${r}`, ['IB 7'], `The changed RSI is set to apply in ${r === 'EU' ? 'the EU' : 'India'} from ${e}, its release date, before any approval.`, `Leave the ${r === 'EU' ? 'EU' : 'India'} date empty until the ${r === 'EU' ? 'substantial modification' : 'ethics committee'} approval; the old RSI applies until then (Q7.16).`) }
       const pp = (ib.editions ?? []).find((e) => e.edition === p.edition - 1)
-      if (pp && ib.dibd && ib.date && classifyRsiChange(pp.rsi, p.rsi).substantial) {
+      if (pp && (ib.dsurAnchor || ib.dibd) && ib.date && classifyRsiChange(pp.rsi, p.rsi).substantial) {
         const yr = (dd: string) => annualCycle({ ...ib, editions: [], reviews: [] }, dd).length
         if (yr(p.date) === yr(ib.date)) add('IB-V03', 'twice', ['IB 7'], `The RSI changed in edition ${p.edition} and again in edition ${ib.edition}, within the same reporting year.`, 'Change the RSI once a year, with the annual update; put urgent information in other sections by addendum (Q7.16).')
       }

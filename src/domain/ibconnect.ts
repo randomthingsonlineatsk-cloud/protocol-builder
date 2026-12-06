@@ -56,7 +56,7 @@ const citedOf = (p: Project) => { const m = /(?:investigator['’]s brochure|\bI
  */
 export function dsurInputs(ib: Ib, year: number) {
   const y = annualCycle(ib, '9999-12-31')[year - 1]
-  if (!y) throw new Error('Set the development international birth date first.')
+  if (!y) throw new Error('Set the development international birth date (or the date the DSUR follows) first.')
   const regions: Region[] = ['US', 'EU', 'IN']
   const atStart = Object.fromEntries(regions.map((r) => { const v = rsiInForce(ib, y.start, r); return [r, v ? { edition: v.edition, terms: v.terms.map((t) => t.term) } : null] }))
   const versions = [...(ib.rsiHistory ?? []), { edition: ib.edition, effective: ib.effective ?? {}, terms: ib.rsi }]
@@ -70,7 +70,7 @@ export function dsurInputs(ib: Ib, year: number) {
   return {
     format: DSUR_FILE, schema: 1, exportedUtc: new Date().toISOString(), notice: NOTICE,
     product: { id: ib.productId, name: ib.front?.productName ?? ib.productId, code: ib.front?.code ?? '' },
-    dibd: ib.dibd, period: { year, start: y.start, dataLockPoint: y.dlp, reportDue: y.asrDue },
+    dibd: ib.dibd, dsurFollows: ib.dsurAnchor ? { basis: 'IBD', date: ib.dsurAnchor } : { basis: 'DIBD', date: ib.dibd }, period: { year, start: y.start, dataLockPoint: y.dlp, reportDue: y.asrDue },
     rsiAtStart: atStart,
     rsiChangesDuringPeriod: changes,
     ibEditionsInPeriod: [...(ib.editions ?? []).map((e) => ({ edition: e.edition, date: e.date })), { edition: ib.edition, date: ib.date }].filter((e) => e.date && e.date > y.start && e.date <= y.asrDue),

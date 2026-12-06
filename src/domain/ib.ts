@@ -42,7 +42,8 @@ export interface Ib {
   effective?: { US?: string; EU?: string; IN?: string }   // when this edition's RSI took effect
   rsiHistory?: RsiVersion[]            // earlier editions' RSIs, for the RSI in force on a date
   // Phase IB-D: keeping it current
-  dibd?: string                        // development international birth date (ICH E2F)
+  dibd?: string                        // development international birth date (ICH E2F): the first trial authorisation anywhere
+  dsurAnchor?: string                  // the date the DSUR reporting year follows, if not the DIBD: the IBD once the product is authorised (E2F allows it)
   editions?: IbEdition[]               // earlier editions, frozen
   changes?: IbChange[]                 // this edition's summary of changes
   reviews?: { date: string; outcome: string }[]   // annual reviews that found no need for a new edition
@@ -157,7 +158,8 @@ export function hrpIb(): Ib {
   // The RSI as written: upper respiratory tract infection stays in it (decision 3), so IB-R01 flags it.
   ib.rsi = ib.rsi.map((t) => t.term === 'Alanine aminotransferase increased' ? { ...t, seriousCases: 2, exposed: 180, source: 'HRP-201, data cut 2025-09-30', note: '2 cases of ALT above 5 × ULN led to hospital admission for investigation; both resolved' } : { ...t, exposed: 180, source: 'HRP-201, data cut 2025-09-30' })
   ib.effective = { US: '2025-11-15', EU: '2026-01-20', IN: '2026-02-10' }
-  ib.dibd = '2023-09-12'   // first dose in HRP-101
+  ib.dibd = '2018-05-04'   // first trial authorisation anywhere (the 2018 phase 1 programme); the hand eczema programme began with HRP-101 on 12 September 2023
+  ib.dsurAnchor = '2023-03-14'   // the DSUR follows the international birth date (US approval), as the Aggregate Report Planner does
   ib.reviews = [{ date: '2024-11-20', outcome: 'Edition 2 released' }]
   ib.distribution = [
     { id: 'D3-1', edition: 3, recipient: 'Dr Anya Kessler (fictional)', role: 'investigator', site: 'HRP-301 site 301, Leeds', sent: '2025-11-20', acknowledged: '2025-11-24' },

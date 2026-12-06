@@ -26,7 +26,7 @@ describe('files for the other apps', () => {
   })
   test('DSUR inputs for year 3: the RSI at the start, the changes, exposure and the SAR table', () => {
     const d = dsurInputs(ostreviaEd4(), 3)
-    expect(d.period).toEqual({ year: 3, start: '2025-09-12', dataLockPoint: '2026-09-11', reportDue: '2026-11-10' })
+    expect(d.period).toEqual({ year: 3, start: '2025-03-14', dataLockPoint: '2026-03-13', reportDue: '2026-05-12' })
     expect(d.rsiAtStart.EU!.edition).toBe(2)
     expect(d.rsiChangesDuringPeriod.map((c) => `${c.region}:${c.edition}:${c.from}`)).toEqual(['US:3:2025-11-15', 'EU:3:2026-01-20', 'IN:3:2026-02-10'])
     expect(d.exposure.cumulative).toBe(620)

@@ -16,9 +16,9 @@ const T = '2026-11-30'
 const ids = (fs: { id: string }[]) => fs.map((f) => f.id).sort()
 
 describe('the annual cycle', () => {
-  test('Ostrevia: DIBD 12 September 2023; year 3 is overdue until edition 4', () => {
+  test('Ostrevia: DIBD 4 May 2018, DSUR on the IBD 14 March 2023; year 3 is overdue until edition 4', () => {
     const c = annualCycle(hrpIb(), T)
-    expect(c.map((y) => [y.dlp, y.asrDue, y.status])).toEqual([['2024-09-11', '2024-11-10', 'done'], ['2025-09-11', '2025-11-10', 'done'], ['2026-09-11', '2026-11-10', 'overdue'], ['2027-09-11', '2027-11-10', 'future']])
+    expect(c.map((y) => [y.dlp, y.asrDue, y.status])).toEqual([['2024-03-13', '2024-05-12', 'done'], ['2025-03-13', '2025-05-12', 'done'], ['2026-03-13', '2026-05-12', 'overdue'], ['2027-03-13', '2027-05-12', 'future']])
     expect(ids(versionFindings(hrpIb(), null, T))).toEqual(['IB-V01:y3'])
     expect(versionFindings(ostreviaEd4(), null, T).filter((f) => f.rule === 'IB-V01')).toEqual([])
   })
