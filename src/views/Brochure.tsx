@@ -13,6 +13,7 @@ import { protocolId as protocolIdOf } from '../domain/project'
 import { Btn, Panel, Pill, Select, Table, Tabs, TextArea, inputCls } from './ui'
 import { RSI_RULES, PRODUCT_TYPES, REGIONS, candidates, dataFrequency, expectedness, rsiFile, rsiFindings, termData, usListed, type SafetyCase } from '../domain/rsi'
 import { IB_TERMS, TERMS_NOTE, findTerm } from '../domain/ibterms'
+import { addToRsi, openProposals, parseRsiChange } from '../domain/aggregate'
 import { C_RULES, consistencyFindings } from '../domain/consistency'
 import { V_RULES, PRODUCT_PROMPTS, versionFindings, annualCycle, startEdition, releaseEdition, previous, changedSections, sectionLabel, trackedSection, trackedHtml, classifyRsiChange, addendumRoute, differsFromLicence, type IbAddendum } from '../domain/ibversions'
 
@@ -280,6 +281,30 @@ function OutputTab() {
   )
 }
 
+function RsiProposals({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
+  const file = useRef<HTMLInputElement>(null), [msg, setMsg] = useState('')
+  const [terms, setTerms] = useState<Record<string, string>>({})
+  const list = ib.pendingRsi ?? []
+  return (
+    <Panel title="RSI changes proposed by periodic safety reports" sub="A PBRER or DSUR that finds a new important risk while trials are running proposes an RSI change (file aggregate/rsi-change from the Aggregate Report Planner). Decide each one at the next IB update: add the reaction to the RSI (then give its frequency and cases, as for every row), or record why it is not added."
+      right={<div className="flex items-center gap-2">{openProposals(ib).length > 0 && <Pill tone="amber">{openProposals(ib).length} open</Pill>}<Btn tone="grey" onClick={() => file.current?.click()}>Import an RSI change file</Btn>
+        <input ref={file} type="file" accept=".json,application/json" className="hidden" aria-label="RSI change file" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { try { const { proposal, warnings } = parseRsiChange(String(fr.result), ib.front?.productName ?? ib.productId); setIb((x) => { x.pendingRsi = [...(x.pendingRsi ?? []), proposal] }); setMsg(`Imported: ${proposal.term} (${proposal.category}) from the ${proposal.foundIn.report} with DLP ${proposal.foundIn.dataLockPoint}. ${warnings.join(' ')}`) } catch (err) { setMsg((err as Error).message) } }; fr.readAsText(f); e.target.value = '' }} /></div>}>
+      {msg && <p className="text-xs">{msg}</p>}
+      {!list.length ? <p className="text-sm text-lab-text-muted">No proposals.</p> : <ul className="space-y-2 text-sm">{list.map((x) => (
+        <li key={x.id} className="rounded border border-lab-line p-2">
+          <p><b>{x.term}</b> · {x.category} · from the {x.foundIn.report} (DLP {x.foundIn.dataLockPoint}) · <Pill tone={x.status === 'open' ? 'amber' : x.status === 'added' ? 'green' : 'grey'}>{x.status}</Pill></p>
+          <p className="text-xs text-lab-text-muted">{x.proposal}</p>
+          {x.status === 'open' ? <div className="mt-1 flex flex-wrap items-end gap-2">
+            <label className="text-xs text-lab-text-muted">Preferred term to add<input className={inputCls} list="ib-terms" value={terms[x.id] ?? ''} onChange={(e) => setTerms((t) => ({ ...t, [x.id]: e.target.value }))} placeholder="e.g. Pulmonary embolism" /></label>
+            <Btn tone="grey" onClick={() => { const t = (terms[x.id] ?? '').trim(); if (!t) { setMsg('Give the preferred term to add (the risk name is not always a preferred term).'); return } setIb((ib2) => { addToRsi(ib2, x.id, t) }) }}>Add to the RSI</Btn>
+            <label className="text-xs text-lab-text-muted grow">Or the reason it is not added<input className={inputCls} value={x.note} onChange={(e) => setIb((ib2) => { const y = ib2.pendingRsi!.find((v) => v.id === x.id)!; y.note = e.target.value })} /></label>
+            <Btn tone="grey" onClick={() => { if (!x.note.trim()) { setMsg('Write the reason first.'); return } setIb((ib2) => { ib2.pendingRsi!.find((v) => v.id === x.id)!.status = 'not added' }) }}>Not added</Btn>
+          </div> : x.note && <p className="text-xs">{x.note}</p>}
+        </li>))}</ul>}
+    </Panel>
+  )
+}
+
 function RsiTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
   const { p } = useStore()
   const d = current(p!), rf = rsiFindings(ib, d), cands = candidates(ib)
@@ -290,6 +315,7 @@ function RsiTab({ ib, setIb }: { ib: Ib; setIb: SetIb }) {
   const us = c.term ? usListed(ib, c.term) : null
   return (
     <div className="space-y-4">
+      <RsiProposals ib={ib} setIb={setIb} />
       <datalist id="ib-terms">{IB_TERMS.filter((t) => !t.vague).map((t) => <option key={t.pt} value={t.pt} />)}</datalist>
       <Panel title="Reference safety information" sub={`The expected serious adverse reactions, one row each: preferred term, system organ class, frequency, and the cases behind it. ${TERMS_NOTE}`}
         right={<Pill tone={rf.some((f) => f.severity === 'high') ? 'red' : rf.length ? 'amber' : 'green'}>{rf.length} RSI finding{rf.length === 1 ? '' : 's'}</Pill>}>

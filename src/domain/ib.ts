@@ -52,6 +52,8 @@ export interface Ib {
   smpc?: SmpcBasis                     // authorised products: the SmPC that may replace the IB
   basis?: 'ib' | 'smpc'                // what the trial relies on
   mabel?: { dose: number; unit: string; basis: string }   // biologicals: the minimal anticipated biological effect level
+  // RSI change proposals imported from periodic safety reports (Aggregate Report Planner)
+  pendingRsi?: import('./aggregate').RsiProposal[]
 }
 export interface IbSection { id: string; num: string; title: string; required: boolean; guidance: string }
 export const IB_SECTIONS: IbSection[] = [

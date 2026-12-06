@@ -159,6 +159,9 @@ Training only. All protocols, products and sponsors are fictional.
      protocol, a synopsis, the cross-walk results and, for an amendment, the summary of changes
      with a cover note for the US (312.30), the EU (CTIS) and India (Third Schedule 1(v) and (vi)).
 
+**RSI change proposals from periodic safety reports.** The [Aggregate Report Planner](https://github.com/randomthingsonlineatsk-cloud/aggregate-report-planner) exports an `aggregate/rsi-change` file when a PBRER or DSUR finds a new important risk while trials are running. On the Investigator's Brochure RSI tab, **Import an RSI change file** lists the proposal until it is added to the RSI (as a row to complete with its frequency and cases) or closed with a reason.
+
+
 **Device projects** hold a clinical investigation plan instead of an M11 protocol, in the topics of
 ISO 14155:2026 Annex A (fourth edition, March 2026): identification, sponsor, investigators,
 synopsis, the device (model, software version, intended purpose, classification), the design
